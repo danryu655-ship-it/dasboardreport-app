@@ -11,6 +11,7 @@ import '../models.dart';
 import '../services/import_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/liquid_morph_button.dart';
 
 /// Layar Import Excel — menu baru di Lainnya > "Ekspor & Cadangan Data"
 /// (tepat di bawah "Ekspor Excel", laporan user 2026-11-06):
@@ -36,6 +37,17 @@ class _ImportScreenState extends State<ImportScreen> {
   String? _fileError;
   bool _importing = false;
   bool _picked = false;
+
+  // --- Animasi import (LiquidMorphButton, lime) ---
+  LiquidPhase _phase = LiquidPhase.idle;
+  double _progress = 0;
+
+  /// File hasil import lama tidak berlaku lagi bila file baru dipilih.
+  void _resetImportButton() {
+    _phase = LiquidPhase.idle;
+    _progress = 0;
+    _importing = false;
+  }
 
   Future<void> _downloadTemplate(AppState state, ImportKind kind) async {
     final isTrx = kind == ImportKind.transactions;
@@ -63,6 +75,8 @@ class _ImportScreenState extends State<ImportScreen> {
       withData: true,
     );
     if (result == null || result.files.isEmpty) return;
+    // File baru: tombol kembali ke fase idle.
+    _resetImportButton();
     final picked = result.files.single;
     final bytes = picked.bytes;
     if (bytes == null) {
@@ -133,15 +147,46 @@ class _ImportScreenState extends State<ImportScreen> {
         ? _validTrx.length
         : _validDebts.length;
     if (count == 0) return;
-    setState(() => _importing = true);
-    if (_kind == ImportKind.transactions) {
-      await state.importTransactions(_validTrx);
-    } else {
-      await state.importDebts(_validDebts);
+    setState(() {
+      _importing = true;
+      _phase = LiquidPhase.running;
+      _progress = 0;
+    });
+    try {
+      if (_kind == ImportKind.transactions) {
+        await state.importTransactions(
+          _validTrx,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        );
+      } else {
+        await state.importDebts(
+          _validDebts,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(_resetImportButton);
+      showAppSnack(context, 'Gagal mengimpor: $e', isError: true);
+      return;
     }
     if (!mounted) return;
-    setState(() => _importing = false);
+    // JANGAN auto-pop: biarkan pengguna melihat centang di lingkaran,
+    // lalu pill "Lihat Data" — ketuk itu baru kembali ke dashboard.
+    setState(() {
+      _importing = false;
+      _progress = 1;
+      _phase = LiquidPhase.done;
+    });
     showAppSnack(context, state.t('import_success', {'n': '$count'}));
+  }
+
+  /// Ketuk tombol fase done ("Lihat Data"): kembali ke dashboard.
+  void _onImportDone() {
     Navigator.of(context).pop();
   }
 
@@ -262,11 +307,28 @@ class _ImportScreenState extends State<ImportScreen> {
               ],
               if (_picked && _fileError == null && validCount > 0) ...[
                 const SizedBox(height: 16),
-                AppButton(
+                // Tombol import animasi cairan (lime) — ganti AppButton
+                // lama. Cairan naik per baris yang benar-benar di-insert.
+                LiquidMorphButton(
                   label: state.t('import_do_import', {'n': '$validCount'}),
+                  doneLabel: 'Lihat Data',
+                  icon: Icons.upload_file_rounded,
+                  accent: const Color(0xFFA3E635),
+                  phase: _phase,
+                  progress: _progress,
                   onPressed: _importing ? null : () => _doImport(state),
-                  isLoading: _importing,
+                  onDonePressed: _onImportDone,
                 ),
+                if (_phase == LiquidPhase.running)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      'Mengimpor… ${(_progress * 100).round()}% '
+                      '(${(validCount * _progress).round()}/$validCount baris)',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
               ],
             ],
           ),

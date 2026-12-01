@@ -495,7 +495,12 @@ class AppState extends ChangeNotifier {
   /// mendapat id BARU — file ekspor tidak membawa id, dan id baru tidak
   /// pernah menabrak id yang sudah ada. Tiap baris masuk antrean sync
   /// seperti data biasa (upsert). Mengembalikan jumlah baris yang diimpor.
-  Future<int> importTransactions(List<AppTransaction> drafts) async {
+  /// [onProgress] (opsional) dipanggil dengan progres NYATA (i/total)
+  /// setiap baris berhasil di-insert — diteruskan ke LiquidMorphButton.
+  Future<int> importTransactions(
+    List<AppTransaction> drafts, {
+    void Function(double)? onProgress,
+  }) async {
     if (drafts.isEmpty) return 0;
     var nextId = _nextFreshId(transactions.map((t) => t.id));
     var count = 0;
@@ -518,6 +523,8 @@ class AppState extends ChangeNotifier {
         row.toMap(),
       );
       count++;
+      onProgress?.call(count / drafts.length);
+      await Future<void>.delayed(Duration.zero);
     }
     await addLog(t('import_log_trx', {'n': '$count'}));
     await _loadProfileData();
@@ -525,7 +532,10 @@ class AppState extends ChangeNotifier {
     return count;
   }
 
-  Future<int> importDebts(List<Debt> drafts) async {
+  Future<int> importDebts(
+    List<Debt> drafts, {
+    void Function(double)? onProgress,
+  }) async {
     if (drafts.isEmpty) return 0;
     var nextId = _nextFreshId(debts.map((d) => d.id));
     var count = 0;
@@ -553,6 +563,8 @@ class AppState extends ChangeNotifier {
         row.toMap(),
       );
       count++;
+      onProgress?.call(count / drafts.length);
+      await Future<void>.delayed(Duration.zero);
     }
     await addLog(t('import_log_debt', {'n': '$count'}));
     await _loadProfileData();

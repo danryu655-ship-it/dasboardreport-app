@@ -12,8 +12,11 @@ import '../models.dart';
 /// tabel tanggal/keterangan/kategori/metode/pemasukan/pengeluaran + kotak
 /// total); Excel = CSV (kolom Tanggal,Keterangan,Kategori,Metode,Jenis,
 /// Nominal + baris TOTAL; jenis 'utang' mengekspor daftar utang).
-/// Semua file ditulis ke direktori dokumen aplikasi, lalu dibagikan/disimpan
-/// lewat share sheet — tanpa server, tanpa API.
+/// Semua file ditulis ke direktori dokumen aplikasi, lalu (sejak 2026-12-01)
+/// JUGA disalin ke folder Download HP lewat [copyToDownloads] supaya file
+/// kelihatan di Files walau lembar berbagi ditutup — laporan user 1 Des
+/// 2026: export lama "tidak ada hasil" karena file hanya ada di folder
+/// privat aplikasi dan hanya bisa keluar lewat share sheet.
 class ExportService {
   /// Header CSV ekspor — SATU-SATUNYA sumber kebenaran untuk format CSV.
   /// Dipakai exportCsv() DAN template Impor Excel (ImportService), supaya
@@ -23,6 +26,19 @@ class ExportService {
   static const debtCsvHeader =
       'Tanggal,Partner,Jenis,Nominal,Keterangan,Status';
 
+  /// Melaporkan progres nyata ke [onProgress] (0..1). Nilai berasal dari
+  /// tahapan/baris yang benar-benar diproses, bukan dari timer — pemanggil
+  /// (ExportScreen) meneruskannya ke LiquidMorphButton sehingga cairan
+  /// naik mengikuti pekerjaan yang sesungguhnya. [Future.delayed] nol
+  /// memberi kesempatan UI me-repaint di antara laporan.
+  static Future<void> _report(
+    void Function(double)? onProgress,
+    double value,
+  ) async {
+    onProgress?.call(value.clamp(0.0, 1.0));
+    await Future<void>.delayed(Duration.zero);
+  }
+
   static Future<File> exportPdf({
     required String profile,
     required String jenis,
@@ -30,8 +46,32 @@ class ExportService {
     required DateTime to,
     required List<AppTransaction> transactions,
     required List<Debt> debts,
+    void Function(double)? onProgress,
   }) async {
+    await _report(onProgress, 0.05);
     final rows = _filtered(transactions, debts, jenis, from, to);
+    await _report(onProgress, 0.15);
+    // Susun data tabel dulu per baris (progres nyata i/total), karena
+    // pembuatan PDF (doc.save) memanggil builder secara malas dan tidak
+    // bisa dilaporkan per baris dari dalam builder.
+    final tableData = <List<String>>[];
+    for (var i = 0; i < rows.length; i++) {
+      final r = rows[i];
+      tableData.add([
+        _fmtDate(parseIsoDate(r.$2.tanggal)),
+        r.$2.keterangan,
+        r.$2.kategori,
+        r.$2.metodePembayaran,
+        r.$1 == 'pemasukan' ? formatRupiah(r.$2.nominal) : '',
+        r.$1 == 'pengeluaran' ? formatRupiah(r.$2.nominal) : '',
+      ]);
+      if (rows.length > 1 && i % 10 == 9) {
+        await _report(onProgress, 0.15 + 0.45 * (i + 1) / rows.length);
+      }
+    }
+    if (rows.isNotEmpty) {
+      await _report(onProgress, 0.6);
+    }
     final totalMasuk = rows
         .where((r) => r.$1 == 'pemasukan')
         .fold<int>(0, (s, r) => s + r.$2.nominal);
@@ -66,17 +106,7 @@ class ExportService {
               'Pemasukan',
               'Pengeluaran',
             ],
-            data: [
-              for (final r in rows)
-                [
-                  _fmtDate(parseIsoDate(r.$2.tanggal)),
-                  r.$2.keterangan,
-                  r.$2.kategori,
-                  r.$2.metodePembayaran,
-                  r.$1 == 'pemasukan' ? formatRupiah(r.$2.nominal) : '',
-                  r.$1 == 'pengeluaran' ? formatRupiah(r.$2.nominal) : '',
-                ],
-            ],
+            data: tableData,
             headerStyle: pw.TextStyle(
               fontWeight: pw.FontWeight.bold,
               fontSize: 10,
@@ -116,7 +146,11 @@ class ExportService {
 
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/laporan-${toIsoDate(DateTime.now())}.pdf');
-    await file.writeAsBytes(await doc.save());
+    await _report(onProgress, 0.7);
+    final bytes = await doc.save();
+    await _report(onProgress, 0.9);
+    await file.writeAsBytes(bytes);
+    await _report(onProgress, 1.0);
     return file;
   }
 
@@ -127,7 +161,9 @@ class ExportService {
     required DateTime to,
     required List<AppTransaction> transactions,
     required List<Debt> debts,
+    void Function(double)? onProgress,
   }) async {
+    await _report(onProgress, 0.05);
     final buf = StringBuffer();
     if (jenis == 'utang') {
       buf.writeln(debtCsvHeader);
@@ -137,7 +173,8 @@ class ExportService {
               .toList()
             ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
       var total = 0;
-      for (final d in list) {
+      for (var i = 0; i < list.length; i++) {
+        final d = list[i];
         total += d.nominal;
         buf.writeln(
           _csvRow([
@@ -149,13 +186,17 @@ class ExportService {
             d.status,
           ]),
         );
+        if (list.length > 1 && i % 10 == 9) {
+          await _report(onProgress, 0.1 + 0.8 * (i + 1) / list.length);
+        }
       }
       buf.writeln(_csvRow(['TOTAL', '', '', total.toString(), '', '']));
     } else {
       buf.writeln(transactionCsvHeader);
       final rows = _filtered(transactions, debts, jenis, from, to);
       var total = 0;
-      for (final r in rows) {
+      for (var i = 0; i < rows.length; i++) {
+        final r = rows[i];
         total += r.$2.nominal;
         buf.writeln(
           _csvRow([
@@ -167,12 +208,17 @@ class ExportService {
             r.$2.nominal.toString(),
           ]),
         );
+        if (rows.length > 1 && i % 10 == 9) {
+          await _report(onProgress, 0.1 + 0.8 * (i + 1) / rows.length);
+        }
       }
       buf.writeln(_csvRow(['TOTAL', '', '', '', '', total.toString()]));
     }
+    await _report(onProgress, 0.95);
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/laporan-${toIsoDate(DateTime.now())}.csv');
     await file.writeAsString(buf.toString());
+    await _report(onProgress, 1.0);
     return file;
   }
 
@@ -222,5 +268,29 @@ class ExportService {
 
   static String _csvRow(List<String> cells) {
     return cells.map((c) => '"${c.replaceAll('"', '""')}"').join(',');
+  }
+
+  /// Salin file hasil ekspor ke folder Download HP (publik, kelihatan di
+  /// Files) dan kembalikan path tujuannya, atau null bila tidak bisa
+  /// (mis. folder Download tidak tersedia / ditolak sistem).
+  /// TIDAK PERNAH throw — kegagalan di sini tidak boleh menggagalkan
+  /// ekspor, karena share sheet tetap bisa dipakai sebagai jalan keluar.
+  /// [downloadsDirOverride] hanya untuk tes.
+  static Future<String?> copyToDownloads(
+    File source, {
+    Directory? downloadsDirOverride,
+  }) async {
+    try {
+      final dir = downloadsDirOverride ?? await getDownloadsDirectory();
+      if (dir == null) return null;
+      final name = source.uri.pathSegments.isEmpty
+          ? 'laporan-dasboardreport'
+          : source.uri.pathSegments.last;
+      final dest = File('${dir.path}/$name');
+      await source.copy(dest.path);
+      return dest.path;
+    } catch (_) {
+      return null;
+    }
   }
 }

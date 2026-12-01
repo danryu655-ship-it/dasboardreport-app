@@ -222,7 +222,18 @@ class SheetsBackup {
     return merged;
   }
 
-  /// POST JSON dengan mengikuti redirect secara manual (POST ulang + body).
+  /// POST JSON dengan mengikuti redirect secara manual.
+  ///
+  /// KOREKSI 2026-12-01 (laporan user: backup gagal "HTTP 405"):
+  /// Google Apps Script membalas POST ke URL /exec dengan HTTP 302 menuju
+  /// script.googleusercontent.com/macros/echo?... Endpoint itu HANYA
+  /// mengizinkan GET (header respons `allow: HEAD, GET`) — POST ulang ke
+  /// sana selalu dibalas 405. Jadi redirect 301/302/303 WAJIB diikuti
+  /// dengan GET, bukan POST ulang. POST pertama ke /exec-lah yang sudah
+  /// menjalankan doPost; GET berikutnya hanya mengambil jawaban JSON
+  /// {"ok":true} dari doPost itu. Hanya redirect 307/308 yang
+  /// mempertahankan POST + body. Content-Type dipakai text/plain supaya
+  /// sesuai cara web app mengirimnya.
   ///
   /// Alasan (laporan user 2026-11-07: backup gagal "HTTP 302"): Google Apps
   /// Script membalas POST ke URL /exec dengan HTTP 302 menuju
@@ -239,6 +250,7 @@ class SheetsBackup {
     int maxRedirects = 5,
   }) async {
     var current = url;
+    var isPost = true;
     final deadline = DateTime.now().add(const Duration(seconds: 45));
     HttpClient? client;
     try {
@@ -248,12 +260,20 @@ class SheetsBackup {
         if (remaining <= Duration.zero) {
           throw TimeoutException('backup ke Google Sheets timeout', remaining);
         }
-        final request = await client.postUrl(current);
-        // Jangan biarkan HttpClient mengikuti redirect sendiri (ia mengubah
-        // POST 302 -> GET tanpa body); kita yang POST ulang secara manual.
+        final request = isPost
+            ? await client.postUrl(current)
+            : await client.getUrl(current);
+        // Jangan biarkan HttpClient mengikuti redirect sendiri; kita yang
+        // menentukan metodenya per kode redirect (lihat di bawah).
         request.followRedirects = false;
-        request.headers.contentType = ContentType.json;
-        request.write(body);
+        if (isPost) {
+          request.headers.contentType = ContentType(
+            'text',
+            'plain',
+            charset: 'utf-8',
+          );
+          request.write(body);
+        }
         final response = await request.close().timeout(remaining);
         final bytes = await response.fold<List<int>>(
           <int>[],
@@ -274,6 +294,10 @@ class SheetsBackup {
         if (!isRedirect || hop == maxRedirects) {
           return (statusCode: code, body: respBody);
         }
+        // 307/308: pertahankan POST + body. 301/302/303: ubah ke GET
+        // tanpa body (cara browser/Postman, dan satu-satunya cara yang
+        // diterima script.googleusercontent.com — POST ulang = HTTP 405).
+        isPost = (code == 307 || code == 308);
         current = current.resolve(location);
       }
       // Tidak terjangkau (loop selalu return), tapi demi analyzer:
@@ -303,6 +327,15 @@ class SheetsBackup {
           return SheetsBackupResult.failed(
             'HTTP $code — URL Web App dialihkan (deployment mungkin sudah '
             'tidak aktif atau meminta login). Cek deployment Apps Script.',
+          );
+        }
+        if (code == 405) {
+          return SheetsBackupResult.failed(
+            'HTTP 405 — server menolak POST. URL Web App kemungkinan '
+            'bukan URL Apps Script /exec, atau deployment-nya tidak aktif '
+            '/ tidak punya doPost. Cek Deploy > Manage deployments di '
+            'Apps Script (Execute as Me, Anyone), deploy ulang, lalu '
+            'rebuild APK dengan URL /exec yang baru.',
           );
         }
         return SheetsBackupResult.failed('HTTP $code');
@@ -358,6 +391,10 @@ class SheetsBackupResult {
     'URL backup Google Sheets belum dikonfigurasi.',
   );
 
+  // Catatan: tanpa awalan "Gagal mengirim backup: " di sini — awalan itu
+  // sudah ditambahkan sekali oleh UI (sheets_backup_failed di strings.dart).
+  // Sebelumnya pesan tampil ganda: "Gagal mengirim backup: Gagal mengirim
+  // backup: HTTP 405" (laporan user 1 Des 2026).
   factory SheetsBackupResult.failed(String reason) =>
-      SheetsBackupResult._(false, false, 'Gagal mengirim backup: $reason');
+      SheetsBackupResult._(false, false, reason);
 }

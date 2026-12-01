@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:dasboardreport/sync/sheets_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Regresi laporan user 2026-11-07: backup ke Google Sheets gagal dengan
-/// "HTTP 302". Google Apps Script membalas POST ke URL /exec dengan 302
-/// menuju script.googleusercontent.com; HttpClient bawaan mengubah POST 302
-/// -> GET tanpa body, sehingga doPost tidak pernah menerima payload (dan
-/// script ini tidak punya doGet). Perbaikan: SheetsBackup.postJson mengikuti
-/// redirect secara manual dengan POST ulang + body yang sama.
+/// Regresi laporan user 2026-11-07 ("HTTP 302") + 2026-12-01 ("HTTP 405").
+/// Google Apps Script membalas POST ke URL /exec dengan 302 menuju
+/// script.googleusercontent.com/macros/echo?... Endpoint itu HANYA
+/// mengizinkan GET (allow: HEAD, GET) — POST ulang ke sana dibalas 405.
+/// Jadi redirect 301/302/303 WAJIB diikuti GET (POST pertama ke /exec
+/// sudah menjalankan doPost), hanya 307/308 yang mempertahankan POST.
 void main() {
   group('SheetsBackup.postJson (redirect Apps Script)', () {
     late HttpServer server;
@@ -24,12 +24,48 @@ void main() {
       await server.close(force: true);
     });
 
-    test('302 ke URL baru: body ikut ter-POST ulang (bukan jadi GET)', () async {
+    test('302 ke URL baru: redirect diikuti GET (POST ulang = HTTP 405)', () async {
       String? echoBody;
       String? echoMethod;
+      String? firstMethod;
+      String? firstBody;
       server.listen((req) async {
         if (req.uri.path == '/exec') {
+          firstMethod = req.method;
+          firstBody = await utf8.decodeStream(req);
           req.response.statusCode = 302;
+          req.response.headers.set('location', '/echo');
+          await req.response.close();
+        } else if (req.uri.path == '/echo') {
+          echoMethod = req.method;
+          echoBody = await utf8.decodeStream(req);
+          req.response.statusCode = 200;
+          req.response.headers.contentType = ContentType.json;
+          req.response.write(jsonEncode({'ok': true}));
+          await req.response.close();
+        } else {
+          req.response.statusCode = 404;
+          await req.response.close();
+        }
+      });
+      final sent = jsonEncode({'type': 'backup', 'tabs': {}});
+      final res =
+          await SheetsBackup.postJson(base.replace(path: '/exec'), sent);
+      expect(res.statusCode, 200);
+      // POST pertama membawa payload ke /exec; redirect diambil dengan GET.
+      expect(firstMethod, 'POST');
+      expect(firstBody, sent);
+      expect(echoMethod, 'GET');
+      expect(echoBody, isEmpty);
+      expect(jsonDecode(res.body)['ok'], isTrue);
+    });
+
+    test('307 mempertahankan POST + body', () async {
+      String? echoMethod;
+      String? echoBody;
+      server.listen((req) async {
+        if (req.uri.path == '/exec') {
+          req.response.statusCode = 307;
           req.response.headers.set('location', '/echo');
           await req.response.close();
         } else if (req.uri.path == '/echo') {
@@ -50,7 +86,21 @@ void main() {
       expect(res.statusCode, 200);
       expect(echoMethod, 'POST');
       expect(echoBody, sent);
-      expect(jsonDecode(res.body)['ok'], isTrue);
+    });
+
+    test('backup() gagal jelas dengan HTTP 405 (tanpa prefix ganda)',
+        () async {
+      server.listen((req) async {
+        req.response.statusCode = 405;
+        await req.response.close();
+      });
+      final result = await SheetsBackup.backup(
+        {'type': 'backup', 'tabs': {}},
+        urlOverride: base.replace(path: '/exec'),
+      );
+      expect(result.ok, isFalse);
+      expect(result.message, contains('HTTP 405'));
+      expect(result.message, isNot(contains('Gagal mengirim backup: Gagal')));
     });
 
     test('backup() sukses bila script menjawab {"ok":true} setelah redirect',

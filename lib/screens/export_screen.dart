@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
@@ -8,12 +11,25 @@ import '../services/export_service.dart';
 import '../sync/sheets_backup.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../widgets/liquid_morph_button.dart';
 
 /// Layar Ekspor — cerminan `exportPDF()` / `exportExcel()` di web:
-/// filter jenis laporan (semua/pemasukan/pengeluaran/utang) + rentang tanggal
-/// (default bulan berjalan tanggal 1 → hari ini). PDF format neraca, Excel
-/// = CSV. Ditambah tombol Backup ke Google Sheets (manual, hanya bila URL
-/// Web App sudah dikonfigurasi via --dart-define).
+/// filter jenis laporan (semua/pemasukan/pengeluaran/utang) + rentang tanggal.
+/// PDF format neraca, Excel = CSV. Ditambah tombol Backup ke Google Sheets
+/// (manual, hanya bila URL Web App sudah dikonfigurasi via --dart-define).
+///
+/// Tombol ekspor memakai [LiquidMorphButton] (teal) ala Reel "Download and
+/// Invoice animation": pill menyusut jadi lingkaran, cairan naik mengikuti
+/// progres NYATA penyiapan file, centang, lalu pill mengembang lagi dengan
+/// label "Buka File" — ketuk untuk membuka/share file hasil ekspor.
+/// Export TIDAK PERNAH menghapus data: ini operasi baca saja.
+///
+/// Perbaikan rentang (laporan user 2026-12-01, screenshot Ekspor Dokumen):
+/// "Dari" tidak lagi selalu tanggal 1 bulan berjalan. Kalau ada data
+/// (transaksi/tagihan/utang), "Dari" diset ke tanggal paling awal dari data
+/// itu, jadi data lama tidak lagi "hilang" dari hasil ekspor karena
+/// rentangnya sempit. Di bawah tanggal ditampilkan jumlah data dalam
+/// rentang, supaya pengguna langsung tahu ada berapa yang akan diekspor.
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
 
@@ -28,9 +44,17 @@ class _ExportScreenState extends State<ExportScreen> {
   bool _busy = false;
   bool _dialogShown = false;
 
-  /// Dialog progres modal (tidak bisa ditutup paksa) supaya pengguna selalu
-  /// melihat animasi saat file disiapkan — sebelumnya tombol hanya nonaktif
-  /// tanpa umpan balik, sehingga ekspor terasa "tidak ada hasil".
+  // --- Animasi ekspor (LiquidMorphButton, teal) ---
+  LiquidPhase _phase = LiquidPhase.idle;
+  double _progress = 0;
+  File? _exportedFile;
+  bool _isPdf = false;
+  String? _downloadPath;
+
+  bool _rangeInit = false;
+
+  /// Dialog progres modal — sekarang HANYA untuk Backup ke Google Sheets.
+  /// Ekspor memakai LiquidMorphButton di tempat tombol, bukan dialog.
   void _showProgress(String message) {
     if (_dialogShown) return;
     _dialogShown = true;
@@ -66,6 +90,64 @@ class _ExportScreenState extends State<ExportScreen> {
     _to = now;
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_rangeInit) return;
+    _rangeInit = true;
+    // "Dari" = tanggal paling awal dari semua data yang ada (fallback:
+    // tanggal 1 bulan berjalan bila belum ada data sama sekali).
+    final state = context.read<AppState>();
+    final earliest = _earliestDate(state);
+    if (earliest != null && earliest.isBefore(_from)) {
+      _from = earliest;
+    }
+  }
+
+  /// Tanggal paling awal di antara transaksi, tagihan, dan utang/piutang.
+  DateTime? _earliestDate(AppState state) {
+    DateTime? earliest;
+    void consider(String iso) {
+      final d = parseIsoDate(iso);
+      if (earliest == null || d.isBefore(earliest!)) earliest = d;
+    }
+
+    for (final t in state.transactions) {
+      consider(t.tanggal);
+    }
+    for (final b in state.bills) {
+      consider(b.tanggal);
+    }
+    for (final d in state.debts) {
+      consider(d.tanggal);
+    }
+    return earliest;
+  }
+
+  /// (jumlah baris, total nominal) dalam rentang untuk jenis saat ini.
+  (int, int) _rangeSummary(AppState state) {
+    if (_jenis == 'utang') {
+      final list = state.debts.where((d) {
+        final day = parseIsoDate(d.tanggal);
+        return !day.isBefore(_from) && !day.isAfter(_to);
+      }).toList();
+      return (
+        list.length,
+        list.fold<int>(0, (s, d) => s + d.nominal),
+      );
+    }
+    final list = state.transactions.where((t) {
+      final day = parseIsoDate(t.tanggal);
+      return (_jenis == 'semua' || t.jenis == _jenis) &&
+          !day.isBefore(_from) &&
+          !day.isAfter(_to);
+    }).toList();
+    return (
+      list.length,
+      list.fold<int>(0, (s, t) => s + t.nominal),
+    );
+  }
+
   Future<void> _pickDate(BuildContext context, bool isFrom) async {
     final picked = await showDatePicker(
       context: context,
@@ -80,12 +162,20 @@ class _ExportScreenState extends State<ExportScreen> {
         } else {
           _to = picked;
         }
+        _resetExportButton();
       });
     }
   }
 
-  bool get _hasData {
-    final state = context.watchAppState();
+  /// File hasil ekspor lama tidak berlaku lagi bila filter berubah.
+  void _resetExportButton() {
+    _phase = LiquidPhase.idle;
+    _progress = 0;
+    _exportedFile = null;
+    _downloadPath = null;
+  }
+
+  bool _hasDataFor(AppState state) {
     if (_jenis == 'utang') {
       return state.debts.any((d) {
         final day = parseIsoDate(d.tanggal);
@@ -125,9 +215,9 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   /// SATU tombol ekspor: pengguna memilih format (PDF / Excel) di dialog,
-  /// lalu [_export] menjalankan format yang dipilih.
+  /// lalu [_export] menjalankan format yang dipilih dengan animasi cairan.
   Future<void> _pickFormatAndExport(AppState state) async {
-    if (_busy) return;
+    if (_phase == LiquidPhase.running || _busy) return;
     final choice = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -156,15 +246,17 @@ class _ExportScreenState extends State<ExportScreen> {
   }
 
   Future<void> _export(AppState state, bool isPdf) async {
-    if (_busy) return;
-    if (!_hasData) {
+    if (_phase == LiquidPhase.running) return;
+    if (!_hasDataFor(state)) {
       await _showNoDataDialog(state);
       return;
     }
-    setState(() => _busy = true);
-    _showProgress(
-      state.t(isPdf ? 'export_preparing_pdf' : 'export_preparing_excel'),
-    );
+    setState(() {
+      _phase = LiquidPhase.running;
+      _progress = 0;
+      _isPdf = isPdf;
+      _exportedFile = null;
+    });
     try {
       final file = isPdf
           ? await ExportService.exportPdf(
@@ -174,6 +266,9 @@ class _ExportScreenState extends State<ExportScreen> {
               to: _to,
               transactions: state.transactions,
               debts: state.debts,
+              onProgress: (p) {
+                if (mounted) setState(() => _progress = p);
+              },
             )
           : await ExportService.exportCsv(
               profile: state.activeProfile ?? '',
@@ -182,29 +277,58 @@ class _ExportScreenState extends State<ExportScreen> {
               to: _to,
               transactions: state.transactions,
               debts: state.debts,
+              onProgress: (p) {
+                if (mounted) setState(() => _progress = p);
+              },
             );
-      // Tutup dialog SEBELUM membuka share sheet, supaya sheet tidak
-      // tertutup dialog.
-      _hideProgress();
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], subject: state.t(isPdf ? 'export_title_pdf' : 'export_title_excel'));
-      if (mounted) {
-        showAppSnack(
-          context,
-          state.t(isPdf ? 'export_pdf_ok' : 'export_excel_ok', {
-            'type': _jenis,
-          }),
-        );
-      }
+      if (!mounted) return;
+      // Download langsung: salin juga ke folder Download HP supaya file
+      // kelihatan di Files walau lembar berbagi ditutup (laporan user
+      // 1 Des 2026: tidak ada download langsung). Gagal menyalin tidak
+      // menggagalkan ekspor — share sheet tetap bisa dipakai.
+      final downloadPath = await ExportService.copyToDownloads(file);
+      if (!mounted) return;
+      setState(() {
+        _exportedFile = file;
+        _downloadPath = downloadPath;
+        _progress = 1;
+        // Centang tampil di lingkaran, lalu widget mengembang jadi pill
+        // "Buka File" dengan sendirinya.
+        _phase = LiquidPhase.done;
+      });
     } catch (e) {
-      _hideProgress();
-      if (mounted) {
-        showAppSnack(context, 'Gagal mengekspor: $e', isError: true);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!mounted) return;
+      setState(() {
+        _phase = LiquidPhase.idle;
+        _progress = 0;
+        _exportedFile = null;
+        _downloadPath = null;
+      });
+      showAppSnack(context, 'Gagal mengekspor: $e', isError: true);
     }
+  }
+
+  /// Ketuk tombol fase done ("Buka File"): buka/share file hasil ekspor,
+  /// lalu tombol kembali idle supaya bisa ekspor lagi. File juga sudah
+  /// disalin ke Download (lihat [_downloadPath]) jadi tetap bisa dibuka
+  /// dari Files walau share sheet ditutup.
+  Future<void> _openExportedFile(AppState state) async {
+    final file = _exportedFile;
+    if (file == null) return;
+    final saved = _downloadPath;
+    await Share.shareXFiles([
+      XFile(file.path),
+    ], subject: state.t(_isPdf ? 'export_title_pdf' : 'export_title_excel'));
+    if (!mounted) return;
+    showAppSnack(
+      context,
+      saved != null
+          ? 'File tersimpan di Download: ${saved.split('/').last}'
+          : state.t(_isPdf ? 'export_pdf_ok' : 'export_excel_ok', {
+              'type': _jenis,
+            }),
+    );
+    setState(() => _resetExportButton());
   }
 
   Future<void> _backupSheets(AppState state) async {
@@ -257,6 +381,7 @@ class _ExportScreenState extends State<ExportScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watchAppState();
+    final (rangeCount, rangeTotal) = _rangeSummary(state);
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
@@ -310,7 +435,13 @@ class _ExportScreenState extends State<ExportScreen> {
                               ),
                             )
                             .toList(),
-                    onChanged: (v) => setState(() => _jenis = v!),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _jenis = v;
+                        _resetExportButton();
+                      });
+                    },
                   ),
                 ),
               ),
@@ -336,14 +467,57 @@ class _ExportScreenState extends State<ExportScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              // SATU tombol ekspor (laporan user 2026-11-07): format PDF /
-              // Excel dipilih lewat dialog, bukan dua tombol terpisah.
-              AppButton(
-                label: state.t('export_data'),
-                onPressed: _busy ? null : () => _pickFormatAndExport(state),
-                isLoading: _busy,
+              const SizedBox(height: 8),
+              // Jumlah data dalam rentang — supaya ekspor yang "tidak
+              // terjadi apa-apa" langsung terlihat penyebabnya sebelum
+              // tombol ditekan (laporan user 2026-12-01).
+              Text(
+                rangeCount > 0
+                    ? _jenis == 'utang'
+                        ? '$rangeCount utang/piutang ditemukan • ${formatRupiah(rangeTotal)}'
+                        : '$rangeCount transaksi ditemukan • ${formatRupiah(rangeTotal)}'
+                    : 'Tidak ada data di rentang ini — coba lebarkan tanggal.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: rangeCount > 0
+                      ? AppColors.green
+                      : AppColors.danger,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              const SizedBox(height: 20),
+              // Tombol ekspor animasi cairan (teal) — ganti AppButton +
+              // dialog CircularProgressIndicator yang lama.
+              LiquidMorphButton(
+                label: state.t('export_data'),
+                doneLabel: 'Buka File',
+                icon: Icons.download_rounded,
+                accent: const Color(0xFF14B8A6),
+                phase: _phase,
+                progress: _progress,
+                onPressed: _busy ? null : () => _pickFormatAndExport(state),
+                onDonePressed: () => _openExportedFile(state),
+              ),
+              if (_phase == LiquidPhase.running)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    'Menyiapkan file… ${(_progress * 100).round()}%',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              if (_phase == LiquidPhase.done && _downloadPath != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    'Tersimpan di Download: ${_downloadPath!.split('/').last}',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.green,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 24),
               const Divider(),
               const SizedBox(height: 12),

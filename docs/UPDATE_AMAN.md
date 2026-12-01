@@ -1,0 +1,194 @@
+# Update APK Aman — DasboardReport
+
+> Status: 2026-12-01 ~15:04 WIB. **KEPUTUSAN BERUBAH — user menyetujui
+> (1 Des 20:53 WIB) lanjut ke keystore release BARU + rilis stabil
+> 2.9.33.** Peringatan lama "JANGAN buat keystore baru" sudah KEDALUWARSA
+> dan diganti bagian "Rilis stabil 2.9.33" di akhir dokumen. Keystore lama
+> tetap hilang (vonis di bawah masih berlaku), jadi migrasi satu kali
+> (uninstall + import CSV, lihat `docs/MIGRASI_SATU_KALI.md`) tetap
+> diperlukan untuk update pertama ini — tapi setelah itu update
+> berikutnya tinggal menimpa.
+
+## Fakta yang sudah dicatat
+
+- APK terpasang di HP user: **DasboardReport v2.9.32** (footer).
+- Status di layar yang sama: **"Sinkronisasi Cloud: Tersinkron"** — data sudah
+  naik ke Supabase. Kabar baik, tapi baca peringatan di bawah: tersinkron
+  TIDAK SAMA DENGAN bisa kembali otomatis setelah install ulang.
+- Versi kode sekarang: `2.9.33+2` (pubspec). `versionCode` 2 — wajib lebih
+  besar dari 1, karena semua APK lama punya `versionCode` 1.
+
+## Investigasi key APK yang terpasang
+
+### APK lama yang diperiksa (2026-12-01, `apksigner verify --print-certs`)
+
+Semua di `~/workspace/dasboardreport-apk/`, semua `package
+com.dasboardreport.app`, `versionCode 1`, `versionName 2.9.31`,
+`CN=Android Debug`:
+
+| File | SHA-256 cert |
+|---|---|
+| app-debug.apk (5 Nov, release debug-2.9.31-3) | `4f896694…eeb2` |
+| app-debug-fase2.apk (5 Nov) | `e5c63bd6…2611` |
+| app-debug-2.9.31-15.apk (6 Nov) | `0e39f76e…465a` |
+| app-debug-2.9.31-16.apk (6 Nov) | `da9d5ab7…ac1b` |
+| app-debug-2.9.31-18.apk (6 Nov) | `9f98da02…bc16` |
+| app-debug-2.9.31-19.apk (6 Nov) | `1e4f3e20…3e71` |
+| app-debug-2.9.31-20.apk (6 Nov) | `1bac5772…3702` |
+
+**Tujuh APK, tujuh fingerprint berbeda.** Setiap build memakai debug
+keystore yang berbeda.
+
+### Build v2.9.32 yang terpasang — kemungkinan besar `debug-2.9.32-23`
+
+Bukti dari dokumen repo (bukan dari file APK, karena file APK 2.9.32
+tidak ada di workspace ini):
+
+- `QRIS_FIX_RESULT.md`: 2.9.32+1, tag workflow `debug-2.9.32-${run_number}`,
+  build berikutnya = **-21**.
+- `EXPORT_MERGE_SHEETS302_PIUTANG_RESULT.md`: instruksi install
+  **`debug-2.9.32-23`**; test-plan diperbarui ke APK `debug-2.9.32-23`.
+- Ada catatan satu build yang tag-nya ketinggalan `debug-2.9.31-22`
+  padahal isinya sudah 2.9.32.
+
+Jadi APK terpasang kemungkinan besar adalah **release
+`debug-2.9.32-23`** (dibangun ~7 Nov 2026). Ini perkiraan terbaik dari
+dokumen — **bukan kepastian**, karena file APK-nya tidak ada di sini
+untuk di-fingerprint. Yang pasti: build itu dibuat oleh GitHub Actions.
+
+### Vonis: keystore build itu HILANG dan TIDAK BISA dipulihkan
+
+- Workflow `.github/workflows/build-apk.yml` hanya menjalankan
+  `flutter build apk --debug` — **tanpa langkah keystore**, tanpa secret
+  keystore. Runner GitHub Actions (ubuntu-latest) membuat debug keystore
+  baru di `~/.android/debug.keystore` tiap kali jalan, lalu runner
+  dimusnahkan. Private key-nya ikut hilang.
+- File APK hanya berisi **sertifikat publik** (yang di-fingerprint di
+  atas). Private key tidak bisa diturunkan dari APK.
+- Pencarian di workspace: tidak ada `*.keystore`, `*.jks`,
+  `key.properties` di `dasboardreport-flutter` maupun
+  `dasboardreport-gh`; tidak ada `~/.android/debug.keystore` di VM ini.
+- **Kesimpulan jujur: APK baru TIDAK BISA ditandatangani dengan key
+  yang sama dengan APK v2.9.32 yang terpasang.** Klaim sebaliknya tanpa
+  bukti adalah bohong. Satu-satunya pengecualian: bila user menemukan
+  keystore asli itu di tempat lain (mis. `~/.android/debug.keystore` di
+  laptop yang dulu pernah membangun APK ini secara lokal — kecil
+  kemungkinannya, karena build dilakukan via Actions).
+
+## Akibatnya untuk update berikutnya
+
+Android menolak install APK baru di atas APK lama bila tanda tangannya
+berbeda (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), walau package dan
+versionCode sudah benar. Jadi update ke versi baru (2.9.33, dengan
+animasi cairan) **kemungkinan besar tetap harus uninstall dulu**.
+Yang bisa kita jamin adalah **datanya tidak hilang** — dengan
+persiapan di bawah, BUKAN dengan menyamakan key.
+
+### PERINGATAN: "Tersinkron" tidak otomatis kembali setelah install ulang
+
+Sync Supabase memakai **auth anonim**: satu identitas (`user_id`) per
+instalasi. Semua baris di Supabase disimpan dengan `user_id` itu, dan
+pull memfilter `user_id = <id instalasi saat ini>`
+(`lib/sync/sync_service.dart`: `_pushQueue` menulis `user_id`,
+`_pullChanges` / `_pullDeletes` memfilter `user_id`).
+
+Uninstall menghapus sesi anonim itu. Install baru mendapat `user_id`
+baru — dan **tidak bisa menarik data `user_id` lama**. Jadi:
+
+**SEBELUM uninstall, wajib:**
+
+1. Di aplikasi lama, buka **Ekspor Dokumen → Ekspor Data → Excel
+   (CSV)** untuk Semua + Utang — simpan file CSV-nya di luar aplikasi
+   (WhatsApp ke diri sendiri / Google Drive / laptop). File CSV ini
+   yang nanti diimpor kembali.
+2. **Backup ke Google Sheets** dari layar yang sama (arsip lengkap:
+   transaksi, tagihan, utang-piutang, profil, log).
+3. Pastikan status sync menunjukkan antrean kosong / "Tersinkron".
+
+**SETELAH install APK baru:**
+
+1. Buka aplikasi, buat profil dengan **nama yang sama persis**.
+2. **Lainnya → Import Excel** → pilih file CSV transaksi, lalu file
+   CSV utang → tekan tombol → tunggu centang → "Lihat Data".
+3. Periksa jumlah transaksi + saldo. **Catatan:** import CSV hanya
+   mencakup transaksi + utang/piutang. Tagihan (bills), profil, dan
+   log tidak ikut file CSV — lihat arsip Google Sheets sebagai
+   referensi dan input ulang tagihan bila perlu.
+
+## Yang sudah disiapkan di kode (tanpa keystore baru)
+
+- `pubspec.yaml`: `2.9.33+2` — `versionCode` naik (syarat update).
+- `android/app/build.gradle.kts`: `signingConfigs.release` membaca
+  keystore dari `android/key.properties` / `keystore.properties` /
+  environment variable bila ada, dan memakai keystore itu. Bila tidak
+  ada keystore, build release lokal jatuh kembali ke debug (untuk
+  pengembangan saja). **Config ini siap pakai key yang sama bila
+  keystore aslinya ditemukan/disediakan user** — tidak ada keystore
+  baru yang dibuat, tidak ada password yang ditulis ke repo.
+- `android/.gitignore`: `key.properties`, `keystore.properties`,
+  `**/*.keystore`, `**/*.jks` sudah di-ignore.
+- Workflow **sengaja BELUM dialihkan** ke `flutter build apk --release`.
+  Workflow baru hanya boleh dibuat setelah user mengonfirmasi versi
+  APK terpasang dan langkah penyelamatan data di atas — karena build
+  release dengan keystore baru akan menghasilkan APK yang tetap tidak
+  bisa menimpa v2.9.32.
+
+## Yang masih ditunggu dari user
+
+1. Konfirmasi: APK terpasang diunduh dari release GitHub yang mana
+   (`debug-2.9.32-23` atau yang lain)?
+2. Apakah ada keystore lama di tempat lain (mis. laptop, `~/.android/
+   debug.keystore`)? Bila ada, kirimkan **file-nya lewat jalur aman,
+   bukan chat** — config di atas langsung bisa memakainya dan update
+   berikutnya bisa timpa tanpa uninstall.
+3. Bila tidak ada, setujui rencana penyelamatan data (ekspor CSV +
+   backup Sheets → uninstall → install baru → import CSV).
+
+## Rilis stabil 2.9.33 — SELESAI (1 Des 2026 ~15:04 WIB)
+
+User menyetujui pada 1 Des 20:53 WIB ("Ya, lanjutkan proses repo
+dasboardreport-app itu"). Yang sudah dilakukan:
+
+- **Keystore release permanen baru:**
+  `~/workspace/keystore/dasboardreport-release/dasboardreport-release.keystore`
+  (mode 600, alias `dasboardreport`, RSA 2048, SHA256withRSA, valid
+  1 Des 2026 – 18 Apr 2054). Fingerprint SHA-256:
+  `05:48:F9:FC:13:A1:1D:D1:C7:8F:E6:71:6E:E1:2F:69:47:60:EF:29:89:15:6D:4A:68:0C:39:B6:CC:F3:BF:8B`.
+  Owner `CN=DasboardReport Release, OU=DasboardReport, O=DasboardReport,
+  L=Jakarta, ST=Jakarta, C=ID` — BUKAN `CN=Android Debug`.
+  Password hanya di file mode 600 di folder yang sama (`storepass.txt`,
+  `keypass.txt`, `keystore-base64.txt`) — TIDAK PERNAH ditulis di
+  chat/repo/laporan. **Catatan PKCS12:** keystore ini bertipe PKCS12,
+  jadi password key HARUS sama dengan password store (PKCS12 tidak
+  mendukung password key berbeda; `keypass.txt` = `storepass.txt`).
+- **GitHub Secrets repo `danryu655-ship-it/dasboardreport-app`:**
+  `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`,
+  `KEY_ALIAS` (ditambah ke `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+  `SHEETS_WEBAPP_URL` yang sudah ada). Nilai secret tidak ada di repo.
+- **Workflow** `.github/workflows/build-apk.yml` dialihkan ke
+  `flutter build apk --release` (Flutter 3.35.7, dart-define Supabase +
+  Sheets dari secrets, decode keystore + tulis `key.properties` dari
+  secrets, tag `release-2.9.33-<run_number>`, artifact `app-release`).
+- **APK release lokal terverifikasi:** `app-release-2.9.33.apk`
+  (89,7 MB), `com.dasboardreport.app`, versionCode 2, versionName
+  2.9.33, `apksigner verify` OK (v2 scheme, 1 signer, fingerprint sama
+  dengan keystore di atas). Salinan di `~/workspace/dasboardreport-apk/
+  app-release-2.9.33.apk`. Build ini memakai Flutter 3.35.7 lokal
+  (sama dengan CI) karena Flutter 3.50 di VM menuntut Gradle 9.3.1
+  sementara proyek memakai Gradle 8.12.
+- **Perbaikan build yang ikut masuk:** `build.gradle.kts` diperbaiki
+  (`java.io.File` → `import java.io.File`, sebelumnya "Unresolved
+  reference: io") dan `android/app/proguard-rules.pro` baru (aturan
+  `-dontwarn` kelas bahasa opsional ML Kit, tanpa itu
+  `minifyReleaseWithR8` gagal). Lingkungan build juga diperbaiki (bukan
+  perubahan repo): password proxy di `~/workspace/gradle-home/
+  gradle.properties` diperbarui (sudah kedaluwarsa), CA egress di
+  `jdk17/lib/security/cacerts` diimpor ulang (fingerprint lama sudah
+  tidak cocok), symlink `libsqlite3.so` dipulihkan (tes butuh itu).
+- **Verifikasi kode:** `flutter analyze` 0 error / 0 warning (29 info
+  `deprecated_member_use` yang sudah ada sebelumnya), `flutter test`
+  100/100 lolos.
+- **Migrasi satu kali tetap diperlukan** (tanda tangan baru ≠ tanda
+  tangan debug lama): jangan uninstall sebelum langkah
+  `docs/MIGRASI_SATU_KALI.md` selesai. Setelah APK 2.9.33 terpasang,
+  update berikutnya memakai keystore yang sama dan bisa menimpa.
