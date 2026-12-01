@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
@@ -115,12 +116,29 @@ class MoreScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
               ),
+              const SizedBox(height: 8),
+              // Hapus Data (2.9.35) — HAPUS LOKAL SAJA: semua data di HP
+              // dihapus, Supabase + Google Sheet TIDAK ikut terhapus.
+              // Sesi anonim ikut di-sign-out supaya data lama tidak balik
+              // lewat pull (lihat AppState.wipeLocalData).
+              SettingsItem(
+                icon: Icons.delete_forever_rounded,
+                iconColor: AppColors.danger,
+                label: state.t('wipe_data'),
+                onTap: () => _confirmWipeData(context, state),
+              ),
               // Tagihan, Hutang Piutang, Kalender & Financial Wrapped
               // TIDAK lagi di menu ini (2.9.34): semuanya sudah ada di
               // tempat lain (Beranda / navigasi), jadi baris ini duplikat.
               // Layar/fiturnya tetap ada — hanya baris menunya yang dihapus.
               const SizedBox(height: 8),
-              // Status sinkronisasi cloud (Supabase) — offline-first.
+              // Status + tombol sinkronisasi cloud (Supabase) — MANUAL
+              // (2.9.35): sync HANYA jalan saat pengguna menekan tombol
+              // "Sinkronkan" (atau baris status ini). Satu ketukan =
+              // upload antrean lokal + pull perubahan cloud. Baris status
+              // menampilkan "Terakhir disinkronkan ..." dan, bila ada
+              // perubahan lokal yang belum di-upload, "{n} perubahan
+              // belum disinkronkan".
               ListenableBuilder(
                 listenable: state.sync,
                 builder: (ctx, _) {
@@ -132,34 +150,68 @@ class MoreScreen extends StatelessWidget {
                     SyncStatus.synced => state.t('sync_synced'),
                     SyncStatus.error => state.t('sync_error'),
                   };
-                  final trailing = sync.pendingCount > 0
+                  final statusLine = sync.pendingCount > 0
                       ? state.t('sync_pending', {
                           'n': sync.pendingCount.toString(),
                         })
                       : statusText;
-                  return SettingsItem(
-                    icon: Icons.cloud_rounded,
-                    iconColor: AppColors.purple,
-                    label: state.t('sync_title'),
-                    trailing: Text(
-                      trailing,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    onTap: () {
-                      if (sync.status == SyncStatus.disabled) {
-                        showAppSnack(
-                          context,
-                          state.t('sync_disabled'),
-                          isError: true,
+                  final lastMs = sync.lastSyncAtMs;
+                  final lastSync = lastMs == null
+                      ? null
+                      : DateFormat(
+                          'd MMM yyyy, HH.mm',
+                          state.lang == 'en' ? 'en_US' : 'id_ID',
+                        ).format(
+                          DateTime.fromMillisecondsSinceEpoch(lastMs),
                         );
-                      } else {
-                        sync.syncNow();
-                      }
-                    },
+                  final isSyncing = sync.status == SyncStatus.syncing;
+                  return Column(
+                    children: [
+                      SettingsItem(
+                        icon: Icons.cloud_rounded,
+                        iconColor: AppColors.purple,
+                        label: state.t('sync_title'),
+                        trailing: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              statusLine,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            if (lastSync != null)
+                              Text(
+                                state.t('sync_last', {'time': lastSync}),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                          ],
+                        ),
+                        onTap: () => _tapSync(context, state),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: isSyncing
+                              ? null
+                              : () => _tapSync(context, state),
+                          icon: const Icon(Icons.sync_rounded, size: 18),
+                          label: Text(
+                            isSyncing
+                                ? state.t('sync_syncing')
+                                : state.t('sync_now'),
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -224,6 +276,56 @@ class MoreScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// Ketuk tombol/baris "Sinkronkan": jalankan sync manual (upload antrean
+  /// lokal + pull perubahan cloud). Bila sync belum diatur, beri tahu
+  /// pengguna — jangan diam.
+  void _tapSync(BuildContext context, AppState state) {
+    final sync = state.sync;
+    if (sync.status == SyncStatus.disabled) {
+      showAppSnack(context, state.t('sync_disabled'), isError: true);
+    } else {
+      sync.syncNow();
+    }
+  }
+
+  /// Dialog konfirmasi "Hapus Data" (2.9.35): tegas menjelaskan bahwa
+  /// semua data di HP ini dihapus, tapi Supabase + Google Sheet TIDAK
+  /// ikut terhapus — dan jangan tekan Backup ke Google Sheets dulu
+  /// setelah wipe (logika delete-missing-rows 2.9.35 akan ikut menghapus
+  /// data lama dari Sheet bila skrip baru sudah di-deploy).
+  Future<void> _confirmWipeData(BuildContext context, AppState state) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(state.t('wipe_data_title')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(state.t('wipe_data_warning')),
+            const SizedBox(height: 12),
+            Text(state.t('wipe_data_sheets_warning')),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(state.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(state.t('wipe_data_confirm')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await state.wipeLocalData();
+    if (!context.mounted) return;
+    showAppSnack(context, state.t('wipe_data_success'));
   }
 }
 
@@ -358,7 +460,16 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.34 (Terbaru)',
+        'Version 2.9.35 (Terbaru)',
+        [
+          'Hapus Profil di Manajemen Profil — profil beserta semua transaksi, tagihan, dan utang/piutangnya terhapus permanen (juga di Supabase dan Google Sheets pada backup berikutnya). Profil aktif pindah otomatis ke profil lain; satu-satunya profil tidak bisa dihapus.',
+          'Backup Google Sheets kini menghapus baris yang sudah dihapus di aplikasi (bukan lagi arsip). WAJIB deploy ulang Apps Script — lihat Catatan Update di atas / docs/UPDATE_AMAN.md, karena data yang terhapus di Sheet tidak bisa kembali.',
+          'Hapus Data di Lainnya — hapus SEMUA data di HP ini saja (Supabase dan Sheet tidak ikut terhapus). Sesi anonim ikut di-sign-out supaya data lama tidak balik. Jangan tekan Backup ke Google Sheets dulu setelah Hapus Data.',
+          'Sinkronisasi cloud kini MANUAL — tidak ada lagi upload otomatis. Tekan tombol "Sinkronkan" di Lainnya untuk upload + pull. Status menampilkan perubahan yang belum disinkronkan dan waktu sinkron terakhir.',
+        ],
+      ),
+      (
+        'Version 2.9.34',
         [
           'Mode Gelap/Terang di Lainnya — pilihan tersimpan, tidak balik terang tiap buka aplikasi.',
           'Warna aksen kartu bisa dipilih (Ungu, Biru, Hijau, Oranye) — dipakai tema + folder card.',

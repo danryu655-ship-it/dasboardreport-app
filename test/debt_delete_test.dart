@@ -185,12 +185,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.pumpAndSettle();
-    // Timer debounce sync (2 detik) dibuat di zona fake-async oleh
-    // recordChange saat hapus — harus dibiarkan jalan sampai selesai,
-    // kalau tidak test gagal di teardown ("A Timer is still pending").
-    // Di lingkungan test Supabase tidak terkonfigurasi sehingga syncNow()
-    // langsung no-op.
-    await tester.pump(const Duration(seconds: 3));
+    // Sync MANUAL (2.9.35): recordChange saat hapus tidak lagi membuat
+    // timer debounce 2 detik — tidak ada timer yang perlu ditunggu.
     await tester.pumpAndSettle();
 
     expect(find.text('Piutang Test'), findsNothing);

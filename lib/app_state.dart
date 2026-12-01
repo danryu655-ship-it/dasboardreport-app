@@ -12,6 +12,18 @@ import 'strings.dart';
 import 'sync/sync_service.dart';
 import 'theme.dart';
 
+/// Hasil [AppState.deleteProfile].
+enum DeleteProfileResult {
+  /// Profil + semua datanya terhapus.
+  deleted,
+
+  /// Ditolak: ini satu-satunya profil (aplikasi tidak boleh tanpa profil).
+  onlyProfile,
+
+  /// Profil tidak ditemukan di daftar profil.
+  notFound,
+}
+
 /// State aplikasi — ChangeNotifier tunggal (provider).
 /// Cerminan variabel global web: accounts, activeAccount, transaksi,
 /// daftarTagihan, daftarPiutangSQL, currentLang, isPrivacyMode, idleTime.
@@ -74,8 +86,11 @@ class AppState extends ChangeNotifier {
     }
     _initialized = true;
     notifyListeners();
-    // Sync cloud: fire-and-forget — tidak boleh menghambat buka aplikasi.
-    // Bila belum terkonfigurasi, SyncService langsung disabled (no-op).
+    // Sync cloud MANUAL (2.9.35): init hanya menyiapkan sesi (sign-in
+    // anonim), TIDAK memicu sync — sinkronisasi hanya jalan saat pengguna
+    // menekan tombol "Sinkronkan" di layar Lainnya. Fire-and-forget di
+    // sini supaya tidak menghambat buka aplikasi; bila belum
+    // terkonfigurasi, SyncService langsung disabled (no-op).
     unawaited(SyncService.instance.init());
   }
 
@@ -137,6 +152,108 @@ class AppState extends ChangeNotifier {
     await _loadProfileData();
     notifyListeners();
     return true;
+  }
+
+  /// Jumlah transaksi/tagihan/utang milik satu profil (untuk dialog
+  /// konfirmasi hapus — dibaca langsung dari DB, bukan dari state profil
+  /// aktif, karena profil yang dihapus belum tentu profil aktif).
+  Future<({int transactions, int bills, int debts})> profileDataCounts(
+    String name,
+  ) => DatabaseHelper.instance.countRowsForProfile(name);
+
+  /// Hapus SEMUA data lokal — "Hapus Data" di menu Lainnya (2.9.35).
+  /// HAPUS LOKAL SAJA, BUKAN database:
+  /// - Semua baris SQLite dihapus (profil, transaksi, tagihan, utang,
+  ///   log, laporan bug) beserta antrean sync — dan TIDAK ADA tombstone
+  ///   yang dikirim ke Supabase (berbeda dengan [deleteProfile] yang
+  ///   memang propagate). Data di Supabase tetap utuh.
+  /// - Preferensi terkait data di-reset (profil aktif, waktu sync, PIN);
+  ///   bahasa/tema/aksen dipertahankan.
+  /// - Sesi anonim Supabase di-sign-out ([SyncService.signOut]) supaya
+  ///   sync berikutnya mendapat user_id anonim BARU dan pull tidak
+  ///   menarik kembali data cloud lama ke HP.
+  /// - TIDAK memicu backup Sheet. PERINGATAN: setelah wipe, JANGAN tekan
+  ///   Backup ke Google Sheets sebelum mengisi data baru — logika
+  ///   delete-missing-rows 2.9.35 akan menganggap data lama sudah
+  ///   dihapus dan ikut menghapusnya dari Sheet (bila skrip baru sudah
+  ///   di-deploy). Peringatan yang sama ada di dialog + UPDATE_AMAN.md.
+  /// - Setelah wipe, aplikasi kembali ke layar sambutan (tidak ada
+  ///   profil) sampai pengguna membuat profil baru.
+  Future<void> wipeLocalData() async {
+    await DatabaseHelper.instance.wipeAllData();
+    await PrefsHelper.clearDataPreferences();
+    await SyncService.instance.signOut();
+    profiles = [];
+    activeProfile = null;
+    transactions = [];
+    bills = [];
+    debts = [];
+    logs = [];
+    bugReports = [];
+    isLocked = false;
+    notifyListeners();
+  }
+
+  /// Hapus SATU profil beserta SEMUA datanya (2.9.35).
+  ///
+  /// - Profil yang sedang aktif TIDAK dihapus langsung: bila ada profil
+  ///   lain, profil aktif dipindah dulu ke profil lain itu (otomatis);
+  ///   bila ini satu-satunya profil, hapusan DITOLAK
+  ///   ([DeleteProfileResult.onlyProfile]) — aplikasi tidak boleh tanpa
+  ///   profil.
+  /// - Tiap transaksi/tagihan/utang milik profil dihapus satu per satu
+  ///   dan masing-masing dicatat sebagai 'delete' di antrean sync,
+  ///   sehingga tiap baris mendapat tombstone sendiri di `sync_deletes`
+  ///   dan ikut terhapus di Supabase (tidak ada baris yatim di server).
+  ///   Baris profil sendiri dicatat sebagai 'delete' dengan payload nama
+  ///   (profil tidak punya id numerik; kunci profil adalah `nama`).
+  /// - PIN profil yang dihapus ikut dibersihkan; log + laporan bug profil
+  ///   itu dihapus lokal (log tidak disync; laporan bug hanya naik, tanpa
+  ///   tombstone — barisnya tetap ada di Supabase).
+  /// - Log "Profil dihapus" dicatat di profil aktif yang baru (bila yang
+  ///   dihapus adalah profil aktif) atau di profil aktif saat ini.
+  Future<DeleteProfileResult> deleteProfile(String name) async {
+    if (!profiles.contains(name)) return DeleteProfileResult.notFound;
+    if (profiles.length <= 1) return DeleteProfileResult.onlyProfile;
+    final db = DatabaseHelper.instance;
+    // Ambil baris milik profil langsung dari DB (state hanya memuat data
+    // profil aktif).
+    final trxs = await db.getTransactions(name);
+    final bls = await db.getBills(name);
+    final dbts = await db.getDebts(name);
+    // Profil aktif pindah dulu ke profil lain sebelum dihapus.
+    if (name == activeProfile) {
+      final next = profiles.firstWhere((p) => p != name);
+      await switchProfile(next);
+    }
+    for (final trx in trxs) {
+      await db.deleteTransaction(trx.id);
+      await SyncService.instance.recordChange('transactions', trx.id, 'delete', {
+        'id': trx.id,
+      });
+    }
+    for (final bill in bls) {
+      await db.deleteBill(bill.id);
+      await SyncService.instance.recordChange('bills', bill.id, 'delete', {
+        'id': bill.id,
+      });
+    }
+    for (final debt in dbts) {
+      await db.deleteDebt(debt.id);
+      await SyncService.instance.recordChange('debts', debt.id, 'delete', {
+        'id': debt.id,
+      });
+    }
+    await db.deleteProfile(name);
+    await SyncService.instance.recordChange('profiles', 0, 'delete', {
+      'name': name,
+    });
+    await PrefsHelper.removePin(name);
+    profiles = await db.getProfiles();
+    await addLog(t('profile_deleted', {'name': name}));
+    await _loadProfileData();
+    notifyListeners();
+    return DeleteProfileResult.deleted;
   }
 
   // ---------- PIN ----------

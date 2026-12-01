@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
+import '../db.dart';
 import '../format.dart';
 import '../services/export_service.dart';
 import '../sync/sheets_backup.dart';
@@ -336,13 +337,22 @@ class _ExportScreenState extends State<ExportScreen> {
     setState(() => _busy = true);
     _showProgress(state.t('sheets_backup_preparing'));
     try {
+      // Payload WAJIB memuat SEMUA baris yang masih ada di SEMUA profil
+      // (2.9.35): Apps Script menghapus baris yang kuncinya tidak ada di
+      // payload. Mengirim hanya data profil aktif (state.transactions dkk.)
+      // akan menghapus data profil lain dari Sheet.
+      final db = DatabaseHelper.instance;
+      final allTrx = await db.getAllTransactions();
+      final allBills = await db.getAllBills();
+      final allDebts = await db.getAllDebts();
+      final allLogs = await db.getAllLogs();
       final payload = SheetsBackup.buildPayload(
         profile: state.activeProfile ?? '',
         profiles: state.profiles,
-        transactions: state.transactions.map((t) => t.toMap()).toList(),
-        bills: state.bills.map((b) => b.toMap()).toList(),
-        debts: state.debts.map((d) => d.toMap()).toList(),
-        logs: state.logs
+        transactions: allTrx.map((t) => t.toMap()).toList(),
+        bills: allBills.map((b) => b.toMap()).toList(),
+        debts: allDebts.map((d) => d.toMap()).toList(),
+        logs: allLogs
             .map(
               (l) => {
                 'id': l.id,

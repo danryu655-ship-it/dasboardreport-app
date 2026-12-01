@@ -1,6 +1,8 @@
-// Hapus dua arah (live) + arsip Sheets — perubahan 2026-11-06.
+// Hapus dua arah (live) + sinkronisasi hapusan Sheets — perubahan 2026-11-06
+// (tombstone) dan 2.9.35 (hapus profil + Sheets delete-missing-rows).
 // Menguji: builder tombstone, penjaga anti-false-delete, hapusan lokal
-// berpenjaga di SQLite, antrean hapusan offline, dan merge arsip Sheets.
+// berpenjaga di SQLite, antrean hapusan offline, dan merge sinkronisasi
+// hapusan Sheets.
 // Yang TIDAK diuji di sini (butuh Supabase live): round-trip push/pull
 // tombstone lewat jaringan — diverifikasi manual (lihat SYNC_DELETE_RESULT.md).
 import 'dart:io';
@@ -79,8 +81,23 @@ void main() {
       }
     });
 
-    test('profiles/bug_reports/wallets TIDAK memakai tombstone', () {
-      for (final table in ['profiles', 'bug_reports', 'wallets']) {
+    test('profiles memakai tombstone dengan kunci nama (row_key)', () {
+      final tomb = SyncService.buildTombstone(
+        table: 'profiles',
+        rowId: 0,
+        rowKey: 'Dan',
+        deletedAtMs: 2000,
+        userId: 'user-1',
+      );
+      expect(tomb, isNotNull);
+      expect(tomb!['table_name'], 'profiles');
+      expect(tomb['row_id'], 0);
+      expect(tomb['row_key'], 'Dan');
+      expect(tomb['user_id'], 'user-1');
+    });
+
+    test('bug_reports/wallets TIDAK memakai tombstone', () {
+      for (final table in ['bug_reports', 'wallets']) {
         expect(
           SyncService.buildTombstone(
             table: table,
@@ -241,24 +258,24 @@ void main() {
     });
   });
 
-  group('mergeArchiveRows (arsip Sheets append-only)', () {
-    test('baris lama yang tak ada di payload tetap dipertahankan', () {
-      final merged = SheetsBackup.mergeArchiveRows(
+  group('mergeSyncRows (sinkronisasi hapusan Sheets, sejak 2.9.35)', () {
+    test('baris lama yang tak ada di payload DIHAPUS', () {
+      final merged = SheetsBackup.mergeSyncRows(
         tab: 'Transaksi',
         existing: [
-          {'id': 1, 'keterangan': 'lama'},
+          {'id': 1, 'keterangan': 'dihapus'},
           {'id': 2, 'keterangan': 'tetap'},
         ],
         incoming: [
           {'id': 2, 'keterangan': 'tetap'},
         ],
       );
-      expect(merged.length, 2);
-      expect(merged[0]['keterangan'], 'lama');
+      expect(merged.length, 1);
+      expect(merged[0]['id'], 2);
     });
 
     test('baris yang berubah diperbarui di tempat, baris baru ditambah', () {
-      final merged = SheetsBackup.mergeArchiveRows(
+      final merged = SheetsBackup.mergeSyncRows(
         tab: 'Transaksi',
         existing: [
           {'id': 1, 'keterangan': 'lama'},
@@ -269,13 +286,13 @@ void main() {
           {'id': 3, 'keterangan': 'baru'},
         ],
       );
-      expect(merged.length, 3);
-      expect(merged[1]['keterangan'], 'berubah');
-      expect(merged[2]['keterangan'], 'baru');
+      expect(merged.length, 2);
+      expect(merged[0]['keterangan'], 'berubah');
+      expect(merged[1]['keterangan'], 'baru');
     });
 
-    test('hasil tidak pernah lebih pendek dari existing', () {
-      final merged = SheetsBackup.mergeArchiveRows(
+    test('payload kosong menghapus semua baris tab itu', () {
+      final merged = SheetsBackup.mergeSyncRows(
         tab: 'Transaksi',
         existing: [
           {'id': 1},
@@ -284,14 +301,15 @@ void main() {
         ],
         incoming: [],
       );
-      expect(merged.length, 3);
+      expect(merged, isEmpty);
     });
 
     test('Profil dikunci kolom nama, bukan id', () {
-      final merged = SheetsBackup.mergeArchiveRows(
+      final merged = SheetsBackup.mergeSyncRows(
         tab: 'Profil',
         existing: [
           {'id': 1, 'nama': 'Dan'},
+          {'id': 2, 'nama': 'Dihapus'},
         ],
         incoming: [
           {'id': 1, 'nama': 'Dan'},
@@ -299,6 +317,7 @@ void main() {
         ],
       );
       expect(merged.length, 2);
+      expect(merged[0]['nama'], 'Dan');
       expect(merged[1]['nama'], 'Baru');
     });
   });

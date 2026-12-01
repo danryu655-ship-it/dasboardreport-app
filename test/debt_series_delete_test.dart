@@ -132,8 +132,9 @@ void main() {
 
   /// Tunggu sampai teks hilang dari layar (pola drain yang sama dengan
   /// debt_delete_test.dart: jangan berhenti begitu state kosong, karena
-  /// _loadProfileData + notifyListeners masih berjalan; pump 3 detik
-  /// setelahnya agar timer debounce sync 2 detik selesai).
+  /// _loadProfileData + notifyListeners masih berjalan).
+  /// Sync MANUAL (2.9.35): tidak ada lagi timer debounce sync 2 detik
+  /// dari recordChange yang perlu ditunggu selesai.
   Future<void> waitGone(
     WidgetTester tester,
     String text, {
@@ -149,8 +150,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
   }
 

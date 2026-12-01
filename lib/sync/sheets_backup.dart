@@ -14,16 +14,21 @@ import 'supabase_config.dart';
 /// - Dipicu manual oleh pengguna (tombol backup di layar Ekspor).
 /// - Mengirim SATU payload JSON (semua tab sekaligus) ke Web App Apps Script
 ///   yang URL-nya diisi via `--dart-define=SHEETS_WEBAPP_URL=...`.
-/// - ARSIP (sejak 2026-11-06): Apps Script TIDAK PERNAH menghapus baris.
-///   Baris baru ditambahkan di akhir, baris yang sudah ada diperbarui di
-///   tempat (cocok kunci), baris lama yang tidak ada di payload tetap
-///   tersimpan sebagai arsip — termasuk catatan yang sudah dihapus di
-///   aplikasi. Aturan arsip ini diimplementasikan di Apps Script dan
-///   dicerminkan sebagai [mergeArchiveRows] di sini (diuji sebagai spek).
+/// - SINKRONISASI HAPUSAN (sejak 2.9.35; dulu ARSIP, 2026-11-06 s.d.
+///   2.9.34): Apps Script MENGHAPUS baris yang kuncinya tidak ada lagi di
+///   payload — jadi data yang dihapus di aplikasi ikut hilang dari Sheet
+///   pada backup berikutnya. Karena itu payload WAJIB memuat SEMUA baris
+///   yang masih ada di SEMUA profil (bukan hanya profil aktif); lihat
+///   [DatabaseHelper.getAllTransactions] dkk. dan layar Ekspor.
+///   PERINGATAN: setelah skrip baru di-deploy, hapusan di Sheet bersifat
+///   PERMANEN — arsip lama tidak kembali. Skrip lama (arsip) tidak akan
+///   menghapus apa pun, jadi fitur ini baru jalan setelah user men-deploy
+///   ulang `docs/sheets-backup-apps-script.gs` (lihat
+///   docs/sheets-backup-schema.md).
 /// - Bila URL belum dikonfigurasi, [backup] mengembalikan
 ///   [SheetsBackupResult.notConfigured] dan TIDAK mengirim apa pun.
-/// - Tidak ada sinkronisasi dua arah: Sheets hanya menerima salinan data
-///   untuk arsip; sumber kebenaran tetap SQLite lokal (+ Supabase bila aktif).
+/// - Tidak ada sinkronisasi dua arah: Sheets hanya menerima salinan data;
+///   sumber kebenaran tetap SQLite lokal (+ Supabase bila aktif).
 class SheetsBackup {
   static const String sheetId = '1Y2heyVU5LCaSGrv_QXWZxNHa7X2gcov4RpHDYfBQWsg';
   static const String sheetUrl =
@@ -147,6 +152,10 @@ class SheetsBackup {
 
   /// Bangun payload backup dari data aplikasi (dipakai juga oleh tes).
   /// Baris dipetakan ke kolom Sheet; urutan kolom diatur Apps Script.
+  /// PENTING (2.9.35): tiap daftar di sini HARUS berisi SEMUA baris yang
+  /// masih ada di SEMUA profil — Apps Script menghapus baris yang kuncinya
+  /// tidak ada di payload. Pemanggil (layar Ekspor) mengisi daftar ini dari
+  /// [DatabaseHelper.getAllTransactions] dkk., bukan dari state profil aktif.
   static Map<String, dynamic> buildPayload({
     required String profile,
     required List<String> profiles,
@@ -158,7 +167,7 @@ class SheetsBackup {
     return {
       'type': 'backup',
       'app': 'DasboardReport',
-      'version': '2.9.32',
+      'version': '2.9.35',
       'profile': profile,
       'exportedAt': DateTime.now().toIso8601String(),
       'tabs': {
@@ -173,14 +182,14 @@ class SheetsBackup {
     };
   }
 
-  // ---------- Aturan arsip (append-only) ----------
+  // ---------- Aturan sinkronisasi hapusan (2.9.35, dulu arsip) ----------
 
-  /// Kolom kunci tiap tab untuk pencocokan baris di arsip.
+  /// Kolom kunci tiap tab untuk pencocokan baris di Sheet.
   /// Profil dikunci 'nama' (id Profil hanya nomor urut yang bisa dipakai
   /// ulang bila profil dihapus lalu dibuat lagi); tab lain dikunci 'id'
   /// (id numerik unik: ms epoch untuk transaksi/tagihan/utang, AUTOINCREMENT
   /// untuk log — unik dalam satu perangkat).
-  static const Map<String, String> archiveKeyColumn = {
+  static const Map<String, String> syncKeyColumn = {
     'Profil': 'nama',
     'Transaksi': 'id',
     'Tagihan': 'id',
@@ -188,26 +197,34 @@ class SheetsBackup {
     'Log Aktivitas': 'id',
   };
 
-  /// Gabungkan baris arsip lama ([existing]) dengan baris baru dari payload
-  /// ([incoming]) — implementasi referensi aturan arsip, dicerminkan di
-  /// Apps Script (`mergeTab` di sheets-backup-apps-script.gs).
-  /// Aturan: TIDAK PERNAH menghapus baris.
-  /// - Baris lama yang kuncinya tidak ada di payload: dipertahankan.
+  /// Gabungkan baris lama di Sheet ([existing]) dengan baris baru dari
+  /// payload ([incoming]) — implementasi referensi aturan sinkronisasi
+  /// hapusan, dicerminkan di Apps Script (`syncTab` di
+  /// sheets-backup-apps-script.gs).
+  /// Aturan (sejak 2.9.35, menggantikan arsip append-only 2026-11-06):
+  /// - Baris lama yang kuncinya TIDAK ADA di payload: DIHAPUS dari Sheet.
   /// - Baris yang kuncinya ada di payload: diperbarui di tempat.
   /// - Baris baru: ditambahkan di akhir, sesuai urutan payload.
-  /// Hasil tidak pernah lebih pendek dari [existing].
-  static List<Map<String, dynamic>> mergeArchiveRows({
+  /// Syarat berlakunya aturan ini: [incoming] harus berisi SEMUA baris
+  /// yang masih ada untuk tab itu (semua profil) — bila pemanggil hanya
+  /// mengirim sebagian, baris yang tidak terkirim akan terhapus. Aturan
+  /// "hanya tab yang ada di payload yang diproses" (tab yang tidak
+  /// dikirim tidak disentuh sama sekali) hidup di Apps Script, bukan di
+  /// fungsi ini.
+  static List<Map<String, dynamic>> mergeSyncRows({
     required String tab,
     required List<Map<String, dynamic>> existing,
     required List<Map<String, dynamic>> incoming,
   }) {
-    final keyColumn = archiveKeyColumn[tab] ?? 'id';
-    final merged = <Map<String, dynamic>>[
-      for (final row in existing) Map<String, dynamic>.from(row),
-    ];
+    final keyColumn = syncKeyColumn[tab] ?? 'id';
+    final incomingKeys = <String>{for (final r in incoming) '${r[keyColumn]}'};
+    final merged = <Map<String, dynamic>>[];
     final indexByKey = <String, int>{};
-    for (var i = 0; i < merged.length; i++) {
-      indexByKey['${merged[i][keyColumn]}'] = i;
+    for (final row in existing) {
+      // Baris lama yang kuncinya tidak ada di payload: dihapus.
+      if (!incomingKeys.contains('${row[keyColumn]}')) continue;
+      indexByKey['${row[keyColumn]}'] = merged.length;
+      merged.add(Map<String, dynamic>.from(row));
     }
     for (final row in incoming) {
       final key = '${row[keyColumn]}';

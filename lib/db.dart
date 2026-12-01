@@ -200,6 +200,85 @@ class DatabaseHelper {
     });
   }
 
+  /// Hapus profil beserta log + laporan bug-nya (lokal saja).
+  /// Transaksi/tagihan/utang TIDAK dihapus di sini: pemanggil
+  /// ([AppState.deleteProfile]) menghapus tiap baris itu satu per satu
+  /// supaya masing-masing tercatat sebagai tombstone 'delete' di antrean
+  /// sync dan ikut terhapus di Supabase. Dipakai juga saat pull tombstone
+  /// profil dari perangkat lain (baris anak dihapus oleh tombstone-nya
+  /// masing-masing, yang tiba dalam pull yang sama).
+  Future<void> deleteProfile(String name) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        'activity_logs',
+        where: 'profile = ?',
+        whereArgs: [name],
+      );
+      await txn.delete(
+        'bug_reports',
+        where: 'profile = ?',
+        whereArgs: [name],
+      );
+      await txn.delete('profiles', where: 'name = ?', whereArgs: [name]);
+    });
+  }
+
+  /// Jumlah baris milik satu profil — dipakai dialog konfirmasi hapus
+  /// profil (menyebut berapa transaksi/tagihan/utang yang ikut terhapus).
+  Future<({int transactions, int bills, int debts})> countRowsForProfile(
+    String profile,
+  ) async {
+    final db = await database;
+    Future<int> count(String table) async {
+      final rows = await db.rawQuery(
+        'SELECT COUNT(*) AS c FROM $table WHERE profile = ?',
+        [profile],
+      );
+      return (rows.first['c'] as int?) ?? 0;
+    }
+
+    return (
+      transactions: await count('transactions'),
+      bills: await count('bills'),
+      debts: await count('debts'),
+    );
+  }
+
+  /// Semua baris semua profil — dipakai payload backup Google Sheets.
+  /// Sejak 2.9.35 Apps Script MENGHAPUS baris yang kuncinya tidak ada di
+  /// payload, jadi payload WAJIB memuat semua baris yang masih ada (bukan
+  /// hanya profil aktif) — kalau tidak, backup dari satu profil akan
+  /// menghapus data profil lain dari Sheet.
+  Future<List<AppTransaction>> getAllTransactions() async {
+    final db = await database;
+    final rows = await db.query(
+      'transactions',
+      orderBy: 'tanggal DESC, id DESC',
+    );
+    return rows.map(AppTransaction.fromMap).toList();
+  }
+
+  Future<List<Bill>> getAllBills() async {
+    final db = await database;
+    final rows = await db.query('bills', orderBy: 'tanggal ASC, id ASC');
+    return rows.map(Bill.fromMap).toList();
+  }
+
+  Future<List<Debt>> getAllDebts() async {
+    final db = await database;
+    final rows = await db.query('debts', orderBy: 'tanggal ASC, id ASC');
+    return rows.map(Debt.fromMap).toList();
+  }
+
+  /// Semua log semua profil (tiap profil dibatasi 50 entri saat insert,
+  /// jadi total tetap kecil).
+  Future<List<ActivityLog>> getAllLogs() async {
+    final db = await database;
+    final rows = await db.query('activity_logs', orderBy: 'id DESC');
+    return rows.map(ActivityLog.fromMap).toList();
+  }
+
   // ---------- Transactions ----------
   Future<List<AppTransaction>> getTransactions(String profile) async {
     final db = await database;
@@ -380,6 +459,32 @@ class DatabaseHelper {
   Future<void> deleteBugReport(int id) async {
     final db = await database;
     await db.delete('bug_reports', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ---------- Hapus Data lokal (2.9.35) ----------
+
+  /// Hapus SEMUA baris data lokal (semua profil): transaksi, tagihan,
+  /// utang/piutang, log aktivitas, laporan bug, profil, dan antrean sync.
+  /// Dipakai "Hapus Data" di menu Lainnya — HAPUS LOKAL SAJA: antrean sync
+  /// ikut dikosongkan supaya tidak ada perubahan lama yang ter-push lagi,
+  /// dan pemanggil TIDAK mencatat tombstone apa pun (data di Supabase dan
+  /// Google Sheet tetap utuh). Tidak ada tabel 'wallets' lokal — dompet
+  /// bukan tabel tersendiri di SQLite aplikasi ini.
+  Future<void> wipeAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final table in [
+        'transactions',
+        'bills',
+        'debts',
+        'activity_logs',
+        'bug_reports',
+        'profiles',
+        'sync_queue',
+      ]) {
+        await txn.delete(table);
+      }
+    });
   }
 
   // ---------- Antrean sync Supabase ----------

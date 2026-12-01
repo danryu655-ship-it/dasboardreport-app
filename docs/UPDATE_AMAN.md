@@ -233,3 +233,78 @@ dasboardreport-app itu"). Yang sudah dilakukan:
 - **Catatan rilis:** workflow CI meng-hardcode tag
   `release-2.9.33-<run_number>`, jadi rilis ini akan bernama
   `release-2.9.33-27` padahal isinya 2.9.34+4 (cacat penamaan saja).
+
+## 2.9.35 (1 Des 2026, disetujui user 22:56 WIB — "Ya, buatkan di 2.9.35, hapus juga di Sheet")
+
+- **Hapus Profil** di Manajemen Profil (ikon tempat sampah di tiap baris
+  profil): dialog konfirmasi menyebut nama profil + jumlah transaksi /
+  tagihan / utang-piutang yang ikut terhapus. Menghapus profil menghapus
+  SEMUA datanya; profil aktif pindah otomatis ke profil lain bila ada;
+  satu-satunya profil TIDAK bisa dihapus. PIN profil yang dihapus ikut
+  dibersihkan; log aktivitas mencatat "Profil ... dihapus".
+- **Supabase ikut terhapus** lewat tombstone yang sudah ada (tanpa
+  mekanisme sync baru): tiap transaksi/tagihan/utang milik profil
+  mendapat tombstone `delete` sendiri di `sync_deletes`, dan profil
+  sendiri mendapat tombstone dengan kunci `nama` (`row_key`, `row_id` 0).
+  Pull di perangkat lain menerapkan tombstone profil dengan penjaga
+  `updated_at` baris server — profil yang dibuat ulang dengan nama sama
+  sesudah dihapus TIDAK ikut terhapus. Laporan bug profil tetap ada di
+  Supabase (hanya naik, tanpa tombstone — perilaku lama).
+- **Backup Google Sheets ikut menghapus** (dulu arsip, tidak pernah
+  menghapus): Apps Script baru menghapus baris yang kuncinya tidak ada
+  lagi di payload. Payload aplikasi 2.9.35+ memuat SEMUA baris semua
+  profil (bukan hanya profil aktif) supaya backup dari satu profil tidak
+  menghapus data profil lain dari Sheet.
+- **Hapus Data — HAPUS LOKAL SAJA (menu Lainnya, 1 Des ~23:55 WIB).**
+  Menghapus semua baris SQLite di HP (profil, transaksi, tagihan, utang,
+  log, laporan bug) + antrean sync + preferensi terkait data (profil
+  aktif, waktu sync, semua PIN); bahasa/tema/aksen dipertahankan. TIDAK
+  ada tombstone yang dikirim ke Supabase dan TIDAK ada backup Sheet yang
+  dipicu — data di Supabase dan Sheet tetap utuh. Sesi anonim Supabase
+  ikut di-sign-out supaya sync berikutnya mendapat user_id anonim BARU
+  dan (kalau suatu saat user menekan Sinkronkan) data lama tidak
+  tertarik kembali. Tidak ada tabel 'wallets' lokal yang perlu dihapus
+  (dompet bukan tabel tersendiri di SQLite aplikasi ini).
+- **Sinkronisasi cloud MANUAL (1 Des ~23:57 WIB).** Dua pemicu otomatis
+  DIMATIKAN: (1) push debounce ~2 detik setelah perubahan di
+  `SyncService.recordChange`, (2) pull otomatis saat buka aplikasi di
+  `SyncService.init`. Sekarang sync HANYA jalan saat pengguna menekan
+  tombol **"Sinkronkan"** di layar Lainnya (atau baris status
+  "Sinkronisasi Cloud") — satu ketukan = upload antrean lokal +
+  pull perubahan cloud. Status menampilkan "{n} perubahan belum
+  disinkronkan" bila ada antrean menunggu, dan "Terakhir disinkronkan
+  ..." dari waktu sync terakhir. Backup Google Sheets TIDAK berubah
+  (memang sudah manual lewat tombol) dan impor/ekspor CSV TIDAK berubah.
+
+### ⚠️ PERINGATAN TEGAS — HAPUSAN SHEET PERMANEN + WAJIB DEPLOY ULANG SKRIP
+
+1. **Setelah skrip Apps Script baru di-deploy, data yang dihapus di
+   aplikasi akan HILANG PERMANEN dari Sheet pada backup berikutnya —
+   arsip lama tidak kembali.** Termasuk baris log lama yang terpotong
+   karena aplikasi hanya menyimpan 50 log terakhir per profil. Sebelum
+   deploy, salin dulu baris Sheet yang masih dibutuhkan tapi sudah
+   tidak ada di aplikasi.
+2. **User WAJIB deploy ulang skrip Apps Script-nya agar fitur ini
+   jalan.** Skrip ARSIP lama (2026-11-06) tidak menghapus apa pun —
+   tanpa deploy ulang, hapusan di aplikasi TIDAK akan menghapus baris
+   Sheet. Langkah deploy (lihat juga `docs/sheets-backup-schema.md`):
+   buka spreadsheet **Backup DasboardReport** → Extensions → Apps
+   Script → tempel isi `docs/sheets-backup-apps-script.gs` yang baru →
+   simpan → Deploy → New deployment → Web app (Execute as "Me", Who
+   has access "Anyone") → salin URL `/exec` baru bila berubah → update
+   secret `SHEETS_WEBAPP_URL` (dan rebuild APK bila URL berubah).
+3. **Versi:** `2.9.35+5` (versionName 2.9.35, versionCode 5 — naik dari
+   4, menimpa 2.9.34+4 tanpa uninstall; package `com.dasboardreports.app`
+   dan label `DasboardReports` TIDAK berubah, keystore release permanen
+   sama).
+4. **⚠️ PERINGATAN — setelah Hapus Data, JANGAN tekan Backup ke Google
+   Sheets sebelum mengisi data baru.** Logika delete-missing-rows 2.9.35
+   akan menganggap data lama sudah dihapus dan ikut menghapusnya dari
+   Sheet pada backup berikutnya (bila skrip baru sudah di-deploy).
+   Peringatan yang sama tampil di dialog Hapus Data. Data di Supabase
+   tetap aman (tidak ada tombstone dari wipe; sesi anonim di-sign-out
+   sehingga data lama tidak tertarik kembali).
+5. **Verifikasi lokal (belum commit/push):** `flutter analyze` 0
+   masalah, `flutter test` semua lolos (lihat laporan serah terima
+   2.9.35), build release lokal + `aapt2 dump badging` menunjukkan
+   package `com.dasboardreports.app`, versionCode 5, versionName 2.9.35.

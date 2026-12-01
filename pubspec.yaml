@@ -1,7 +1,7 @@
 name: dasboardreport
 description: "DasboardReport - Aplikasi keuangan pribadi (versi Android native, Flutter)."
 publish_to: 'none'
-version: 2.9.34+4
+version: 2.9.35+5
 
 environment:
   sdk: ^3.9.0

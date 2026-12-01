@@ -61,6 +61,22 @@ class PrefsHelper {
     }
   }
 
+  /// Reset preferensi yang terkait DATA (dipakai "Hapus Data", 2.9.35):
+  /// profil aktif, waktu sync terakhir, dan SEMUA PIN profil. Bahasa,
+  /// tema, dan warna aksen BUKAN data — sengaja dipertahankan.
+  static Future<void> clearDataPreferences() async {
+    final prefs = await _prefs;
+    await prefs.remove(_kActiveProfile);
+    await prefs.remove(_kLastSyncAt);
+    final pinKeys = prefs
+        .getKeys()
+        .where((k) => k.startsWith('pin_'))
+        .toList();
+    for (final key in pinKeys) {
+      await prefs.remove(key);
+    }
+  }
+
   // ---------- Sinkronisasi cloud ----------
   static const _kLastSyncAt = 'last_sync_at';
 

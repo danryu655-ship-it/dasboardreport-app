@@ -83,6 +83,95 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Navigator.of(context).pop();
   }
 
+  /// Hapus profil (2.9.35): dialog konfirmasi menyebut nama profil +
+  /// jumlah data yang ikut terhapus. Bila profil yang dihapus sedang
+  /// aktif dan ada profil lain, profil aktif pindah otomatis ke profil
+  /// lain itu (lihat [AppState.deleteProfile]); bila ini satu-satunya
+  /// profil, hapusan ditolak dengan pesan jelas.
+  Future<void> _deleteProfile(String name) async {
+    final state = context.read<AppState>();
+    final counts = await state.profileDataCounts(name);
+    final parts = <String>[];
+    if (counts.transactions > 0) {
+      parts.add(
+        state.t('profile_delete_n_trx', {'n': '${counts.transactions}'}),
+      );
+    }
+    if (counts.bills > 0) {
+      parts.add(state.t('profile_delete_n_bills', {'n': '${counts.bills}'}));
+    }
+    if (counts.debts > 0) {
+      parts.add(
+        state.t('profile_delete_n_debts', {'n': '${counts.debts}'}),
+      );
+    }
+    final details = parts.isEmpty
+        ? state.t('profile_delete_no_data')
+        : parts.join(', ');
+    final isActive = name == state.activeProfile;
+    final nextActive = isActive
+        ? state.profiles.firstWhere((p) => p != name, orElse: () => '')
+        : '';
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(state.t('profile_delete_title', {'name': name})),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              state.t('profile_delete_warning', {
+                'name': name,
+                'details': details,
+              }),
+            ),
+            if (isActive && nextActive.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                state.t('profile_delete_active_note', {'name': nextActive}),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(state.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(state.t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await state.deleteProfile(name);
+    if (!mounted) return;
+    switch (result) {
+      case DeleteProfileResult.deleted:
+        // Kolom ubah-nama menampilkan profil aktif; bila yang dihapus
+        // adalah profil aktif, segarkan isinya ke profil baru.
+        _editNameController.text = state.activeProfile ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              state.t('profile_delete_success', {'name': name}),
+            ),
+          ),
+        );
+      case DeleteProfileResult.onlyProfile:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(state.t('profile_delete_only'))),
+        );
+      case DeleteProfileResult.notFound:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -184,6 +273,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: AppColors.green,
                               size: 18,
                             ),
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Colors.red,
+                              size: 20,
+                            ),
+                            tooltip: state.t('delete'),
+                            onPressed: () => _deleteProfile(name),
+                          ),
                         ],
                       ),
                     ),

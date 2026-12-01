@@ -126,9 +126,8 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
-    // Timer debounce sync 2 detik masih tertunda; majukan jam fake agar
-    // timer itu jalan (pola waitGone di debt test).
-    await tester.pump(const Duration(seconds: 3));
+    // Sync MANUAL (2.9.35): recordChange tidak lagi membuat timer
+    // debounce sync 2 detik — tidak ada timer yang perlu dimajukan.
     await tester.pump();
 
     expect(tester.takeException(), isNull);
