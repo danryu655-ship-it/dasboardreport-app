@@ -82,7 +82,7 @@ class _BugReportScreenState extends State<BugReportScreen> {
   Widget build(BuildContext context) {
     final state = context.watchAppState();
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('bug_title'),
@@ -92,7 +92,7 @@ class _BugReportScreenState extends State<BugReportScreen> {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(

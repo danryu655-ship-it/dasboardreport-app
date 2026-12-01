@@ -192,3 +192,29 @@ dasboardreport-app itu"). Yang sudah dilakukan:
   tangan debug lama): jangan uninstall sebelum langkah
   `docs/MIGRASI_SATU_KALI.md` selesai. Setelah APK 2.9.33 terpasang,
   update berikutnya memakai keystore yang sama dan bisa menimpa.
+
+## 2.9.34 (1 Des 2026, disetujui user 22:38 WIB)
+
+- **Lainnya dirapikan:** baris "Tagihan", "Hutang Piutang", "Kalender"
+  dan "Financial Wrapped" dihapus dari menu Lainnya (semuanya sudah ada
+  di tempat lain). Layar/fitur keempatnya TIDAK dihapus — hanya baris
+  menunya yang dihapus.
+- **Mode Gelap/Terang:** switch di Lainnya, tersimpan di SharedPreferences
+  (`theme_mode`), dimuat di `AppState.init` — tidak balik terang tiap buka
+  aplikasi. `buildAppTheme(isDark:, accent:)` di `lib/theme.dart`; layar
+  utama (Beranda, Dompet, Laporan, Ekspor, Impor, Lainnya, Tagihan, Hutang
+  Piutang) memakai latar/kartu/chip yang ikut tema
+  (`scaffoldBackgroundColor`, `cardSurface`, `softSurface`,
+  `cardDecorationFor`).
+- **Warna aksen kartu:** pemilih Ungu/Biru/Hijau/Oranye di Lainnya (pola
+  Nihongo Santai), tersimpan (`accent_index`, default Ungu), dipakai
+  sebagai seed color tema. `AppAccent` di `lib/theme.dart`.
+- **Versi:** `2.9.34+3` (versionCode 3 — naik dari 2, menimpa 2.9.33 tanpa
+  uninstall; keystore release permanen sama, signing tidak diubah).
+- **Verifikasi:** `flutter analyze` 0 error / 0 warning, `flutter test`
+  106/106 lolos (100 lama + 6 baru di `test/theme_accent_test.dart`).
+- **Batasan yang diketahui:** layar sekunder (Kalender, Profil, Laporkan
+  Bug, Financial Wrapped, form transaksi, kunci PIN) masih memakai warna
+  terang hardcoded di sebagian container — tetap berfungsi, hanya belum
+  sepenuhnya gelap. Donut chart Laporan yang kosong tetap memakai cincin
+  abu-abu (CustomPainter, terlihat di kedua mode).

@@ -57,7 +57,7 @@ class DashboardScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -101,7 +101,7 @@ class DashboardScreen extends StatelessWidget {
                     onPressed: () => Navigator.of(ctx).pop(),
                     icon: const Icon(Icons.close_rounded),
                     style: IconButton.styleFrom(
-                      backgroundColor: AppColors.gray,
+                      backgroundColor: softSurface(ctx),
                     ),
                   ),
                 ],
@@ -110,7 +110,7 @@ class DashboardScreen extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: cardDecoration(),
+                decoration: cardDecorationFor(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -158,7 +158,7 @@ class DashboardScreen extends StatelessWidget {
     final bills = state.unpaidBills;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -215,7 +215,7 @@ class DashboardScreen extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.gray,
+                      color: softSurface(context),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
@@ -257,7 +257,7 @@ class DashboardScreen extends StatelessWidget {
     final recent = state.recentTransactions;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
@@ -314,7 +314,7 @@ class DashboardScreen extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.gray,
+                                color: softSurface(context),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Row(
@@ -566,18 +566,18 @@ class _ActionItem extends StatelessWidget {
             width: 68,
             height: 42,
             decoration: BoxDecoration(
-              color: AppColors.gray,
+              color: softSurface(context),
               borderRadius: BorderRadius.circular(21),
             ),
-            child: Icon(icon, size: 20, color: AppColors.black),
+            child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface),
           ),
           const SizedBox(height: 6),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.black,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ],

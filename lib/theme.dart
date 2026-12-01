@@ -22,6 +22,39 @@ class AppColors {
 
   /// Warna folder card berurutan seperti web (ungu, biru, hijau, oranye).
   static const List<Color> folderColors = [purple, blue, green, orange];
+
+  // ---------- Palet mode gelap (2.9.34) ----------
+  static const Color darkBg = Color(0xFF121214);
+  static const Color darkCard = Color(0xFF1E1E22);
+  static const Color darkSoft = Color(0xFF26262B);
+  static const Color darkBorder = Color(0xFF2E2E33);
+  static const Color darkMuted = Color(0xFF9A9AA2);
+}
+
+/// Pilihan warna aksen kartu (2.9.34, pola aplikasi Nihongo Santai:
+/// aksen dipilih user, tersimpan, dipakai sebagai seed tema + warna
+/// folder card / tombol aksen). Urutan SAMA dengan [AppColors.folderColors].
+class AppAccent {
+  final String labelKey;
+  final Color color;
+
+  const AppAccent(this.labelKey, this.color);
+
+  static const List<AppAccent> options = [
+    AppAccent('accent_purple', AppColors.purple),
+    AppAccent('accent_blue', AppColors.blue),
+    AppAccent('accent_green', AppColors.green),
+    AppAccent('accent_orange', AppColors.orange),
+  ];
+
+  /// Indeks tersimpan -> 0..3 (nilai rusak di luar rentang dijepit).
+  static int parseIndex(int? value) {
+    if (value == null) return 0;
+    return value.clamp(0, options.length - 1);
+  }
+
+  static Color colorForIndex(int index) =>
+      options[parseIndex(index)].color;
 }
 
 class AppRadius {
@@ -57,7 +90,9 @@ class AppShadows {
   ];
 }
 
-/// Dekorasi kartu standar: putih, radius 20, border abu, shadow lembut.
+/// Dekorasi kartu standar (terang): putih, radius 20, border abu,
+/// shadow lembut. Untuk kartu yang harus ikut mode gelap pakai
+/// [cardDecorationFor] — jangan pakai ini di layar utama.
 BoxDecoration cardDecoration({double radius = AppRadius.card}) {
   return BoxDecoration(
     color: AppColors.white,
@@ -67,19 +102,64 @@ BoxDecoration cardDecoration({double radius = AppRadius.card}) {
   );
 }
 
-ThemeData buildAppTheme() {
+/// Apakah tema aktif sedang gelap — dipakai widget untuk memilih warna
+/// permukaan / ikon yang tidak bisa diambil dari ThemeData.
+bool isDarkMode(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+/// Warna permukaan kartu sesuai tema aktif (putih / abu gelap).
+Color cardSurface(BuildContext context) =>
+    isDarkMode(context) ? AppColors.darkCard : AppColors.white;
+
+/// Warna permukaan lembut (chip, baris pengaturan, container abu)
+/// sesuai tema aktif.
+Color softSurface(BuildContext context) =>
+    isDarkMode(context) ? AppColors.darkSoft : AppColors.gray;
+
+/// Warna border sesuai tema aktif.
+Color borderColorOf(BuildContext context) =>
+    isDarkMode(context) ? AppColors.darkBorder : AppColors.border;
+
+/// Dekorasi kartu standar yang ikut tema aktif.
+BoxDecoration cardDecorationFor(
+  BuildContext context, {
+  double radius = AppRadius.card,
+}) {
+  final dark = isDarkMode(context);
+  return BoxDecoration(
+    color: dark ? AppColors.darkCard : AppColors.white,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+      color: dark ? AppColors.darkBorder : AppColors.border,
+    ),
+    boxShadow: dark ? null : AppShadows.soft,
+  );
+}
+
+/// Tema aplikasi. [isDark] = mode gelap (2.9.34), [accent] = warna aksen
+/// pilihan user (seed color + folder card). Default: terang + ungu.
+ThemeData buildAppTheme({
+  bool isDark = false,
+  Color accent = AppColors.purple,
+}) {
+  final titleColor = isDark ? AppColors.white : AppColors.black;
+  final mutedColor = isDark ? AppColors.darkMuted : AppColors.muted;
+  final border = isDark ? AppColors.darkBorder : AppColors.border;
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.purple,
-      brightness: Brightness.light,
+      seedColor: accent,
+      brightness: isDark ? Brightness.dark : Brightness.light,
     ),
-    scaffoldBackgroundColor: AppColors.white,
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.white,
+    scaffoldBackgroundColor:
+        isDark ? AppColors.darkBg : AppColors.white,
+    cardColor: isDark ? AppColors.darkCard : AppColors.white,
+    dividerColor: border,
+    appBarTheme: AppBarTheme(
+      backgroundColor: isDark ? AppColors.darkBg : AppColors.white,
       elevation: 0,
       scrolledUnderElevation: 0,
-      foregroundColor: AppColors.black,
+      foregroundColor: titleColor,
     ),
   );
 
@@ -90,43 +170,43 @@ ThemeData buildAppTheme() {
           fontSize: 32,
           fontWeight: FontWeight.w800,
           letterSpacing: -1,
-          color: AppColors.black,
+          color: titleColor,
         ),
         headlineMedium: GoogleFonts.plusJakartaSans(
           fontSize: 24,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
-          color: AppColors.black,
+          color: titleColor,
         ),
         titleLarge: GoogleFonts.plusJakartaSans(
           fontSize: 18,
           fontWeight: FontWeight.w800,
-          color: AppColors.black,
+          color: titleColor,
         ),
         titleMedium: GoogleFonts.plusJakartaSans(
           fontSize: 15,
           fontWeight: FontWeight.w800,
-          color: AppColors.black,
+          color: titleColor,
         ),
         titleSmall: GoogleFonts.plusJakartaSans(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: AppColors.black,
+          color: titleColor,
         ),
         bodyMedium: GoogleFonts.plusJakartaSans(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: AppColors.black,
+          color: titleColor,
         ),
         bodySmall: GoogleFonts.plusJakartaSans(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: AppColors.muted,
+          color: mutedColor,
         ),
         labelSmall: GoogleFonts.plusJakartaSans(
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          color: AppColors.muted,
+          color: mutedColor,
         ),
       );
 
@@ -134,8 +214,8 @@ ThemeData buildAppTheme() {
     textTheme: textTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.black,
-        foregroundColor: AppColors.white,
+        backgroundColor: isDark ? AppColors.white : AppColors.black,
+        foregroundColor: isDark ? AppColors.black : AppColors.white,
         textStyle: GoogleFonts.plusJakartaSans(
           fontSize: 14,
           fontWeight: FontWeight.w700,
@@ -146,18 +226,18 @@ ThemeData buildAppTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: AppColors.gray,
+      fillColor: isDark ? AppColors.darkSoft : AppColors.gray,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
-        borderSide: const BorderSide(color: AppColors.border),
+        borderSide: BorderSide(color: border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.input),
-        borderSide: const BorderSide(color: AppColors.black),
+        borderSide: BorderSide(color: titleColor),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     ),

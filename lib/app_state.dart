@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +10,7 @@ import 'models.dart';
 import 'prefs.dart';
 import 'strings.dart';
 import 'sync/sync_service.dart';
+import 'theme.dart';
 
 /// State aplikasi — ChangeNotifier tunggal (provider).
 /// Cerminan variabel global web: accounts, activeAccount, transaksi,
@@ -23,6 +25,14 @@ class AppState extends ChangeNotifier {
   List<String> profiles = [];
   String? activeProfile;
   String lang = 'id';
+
+  /// Tema & warna aksen (2.9.34) — tersimpan di SharedPreferences,
+  /// dimuat di [init] supaya pilihan tidak balik tiap buka aplikasi.
+  bool isDark = false;
+  int accentIndex = 0;
+
+  /// Warna aksen aktif (seed tema + folder card).
+  Color get accentColor => AppAccent.colorForIndex(accentIndex);
 
   /// Mode privasi (sesi saja, seperti variabel JS web — tidak disimpan).
   bool isPrivacyMode = false;
@@ -49,6 +59,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> init() async {
     lang = await PrefsHelper.getLang();
+    isDark = await PrefsHelper.getThemeMode() == 'dark';
+    accentIndex = AppAccent.parseIndex(await PrefsHelper.getAccentIndex());
     profiles = await DatabaseHelper.instance.getProfiles();
     activeProfile = await PrefsHelper.getActiveProfile();
     if (activeProfile != null && !profiles.contains(activeProfile)) {
@@ -199,6 +211,19 @@ class AppState extends ChangeNotifier {
   Future<void> toggleLang() async {
     lang = lang == 'id' ? 'en' : 'id';
     await PrefsHelper.setLang(lang);
+    notifyListeners();
+  }
+
+  // ---------- Tema & warna aksen (2.9.34) ----------
+  Future<void> toggleTheme() async {
+    isDark = !isDark;
+    await PrefsHelper.setThemeMode(isDark ? 'dark' : 'light');
+    notifyListeners();
+  }
+
+  Future<void> setAccent(int index) async {
+    accentIndex = AppAccent.parseIndex(index);
+    await PrefsHelper.setAccentIndex(accentIndex);
     notifyListeners();
   }
 

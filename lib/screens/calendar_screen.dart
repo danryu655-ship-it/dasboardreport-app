@@ -41,7 +41,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final firstWeekday = DateTime(_month.year, _month.month, 1).weekday;
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('calendar_title'),
@@ -51,7 +51,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(

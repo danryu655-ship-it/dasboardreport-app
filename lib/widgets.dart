@@ -392,7 +392,7 @@ class SettingsItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.gray,
+      color: softSurface(context),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
@@ -445,15 +445,21 @@ class CircleIconButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Material(
-          color: AppColors.white,
-          shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+          color: cardSurface(context),
+          shape: CircleBorder(
+            side: BorderSide(color: borderColorOf(context)),
+          ),
           child: InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, size: iconSize, color: AppColors.black),
+              child: Icon(
+                icon,
+                size: iconSize,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
           ),
         ),

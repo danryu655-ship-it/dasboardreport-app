@@ -109,17 +109,17 @@ class _WalletScreenState extends State<WalletScreen> {
         });
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('nav_wallet'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(
@@ -183,7 +183,7 @@ class _WalletScreenState extends State<WalletScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.gray,
+                  color: softSurface(context),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
@@ -369,7 +369,7 @@ class _WalletScreenState extends State<WalletScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -428,7 +428,7 @@ class _WalletScreenState extends State<WalletScreen> {
       margin: const EdgeInsets.symmetric(vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(

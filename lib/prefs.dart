@@ -24,6 +24,24 @@ class PrefsHelper {
   static Future<void> setLang(String lang) async =>
       (await _prefs).setString(_kLang, lang);
 
+  // ---------- Tema & warna aksen (2.9.34) ----------
+  static const _kThemeMode = 'theme_mode';
+  static const _kAccentIndex = 'accent_index';
+
+  /// 'light' / 'dark'. Nilai lain dianggap 'light'.
+  static Future<String> getThemeMode() async =>
+      (await _prefs).getString(_kThemeMode) ?? 'light';
+
+  static Future<void> setThemeMode(String mode) async =>
+      (await _prefs).setString(_kThemeMode, mode);
+
+  /// Indeks warna aksen (0..3, lihat AppAccent.options). Default 0 (Ungu).
+  static Future<int> getAccentIndex() async =>
+      (await _prefs).getInt(_kAccentIndex) ?? 0;
+
+  static Future<void> setAccentIndex(int index) async =>
+      (await _prefs).setInt(_kAccentIndex, index);
+
   static Future<String?> getPin(String profile) async =>
       (await _prefs).getString(_pinKey(profile));
 

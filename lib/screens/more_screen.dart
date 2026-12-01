@@ -5,15 +5,11 @@ import '../app_state.dart';
 import '../sync/sync_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'bills_screen.dart';
 import 'bug_report_screen.dart';
-import 'calendar_screen.dart';
-import 'debts_screen.dart';
 import 'export_screen.dart';
 import 'import_screen.dart';
 import 'lock_screen.dart';
 import 'profile_screen.dart';
-import 'wrapped_screen.dart';
 
 /// Layar "Lainnya" (pengaturan) — cerminan modal #modalSettings di web.
 /// v1: TIDAK ADA item Backup GSheet (scope: tanpa sinkronisasi server).
@@ -24,7 +20,7 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
@@ -50,6 +46,28 @@ class MoreScreen extends StatelessWidget {
                 ),
                 onTap: () => state.toggleLang(),
               ),
+              const SizedBox(height: 8),
+              // Mode Gelap/Terang (2.9.34) — tersimpan di SharedPreferences
+              // lewat AppState.toggleTheme, jadi tidak balik terang tiap
+              // buka aplikasi.
+              SettingsItem(
+                icon: state.isDark
+                    ? Icons.dark_mode_rounded
+                    : Icons.light_mode_rounded,
+                iconColor: state.accentColor,
+                label: state.t('theme_mode'),
+                trailing: Switch(
+                  value: state.isDark,
+                  activeThumbColor: state.accentColor,
+                  onChanged: (_) => state.toggleTheme(),
+                ),
+                onTap: () => state.toggleTheme(),
+              ),
+              const SizedBox(height: 8),
+              // Pemilih warna aksen kartu (2.9.34, pola Nihongo Santai):
+              // Ungu / Biru / Hijau / Oranye, tersimpan, dipakai sebagai
+              // seed tema + warna folder card.
+              _AccentPicker(state: state),
               const SizedBox(height: 8),
               SettingsItem(
                 icon: Icons.bug_report_rounded,
@@ -97,42 +115,10 @@ class MoreScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 ),
               ),
-              const SizedBox(height: 8),
-              SettingsItem(
-                icon: Icons.receipt_long_rounded,
-                iconColor: AppColors.orange,
-                label: state.t('bills_title'),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const BillsScreen())),
-              ),
-              const SizedBox(height: 8),
-              SettingsItem(
-                icon: Icons.handshake_rounded,
-                iconColor: AppColors.green,
-                label: state.t('debt_title'),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const DebtsScreen())),
-              ),
-              const SizedBox(height: 8),
-              SettingsItem(
-                icon: Icons.calendar_month_rounded,
-                iconColor: AppColors.blue,
-                label: state.t('calendar_title'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CalendarScreen()),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SettingsItem(
-                icon: Icons.auto_awesome_rounded,
-                iconColor: AppColors.purple,
-                label: state.t('wrap_title'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const WrappedScreen()),
-                ),
-              ),
+              // Tagihan, Hutang Piutang, Kalender & Financial Wrapped
+              // TIDAK lagi di menu ini (2.9.34): semuanya sudah ada di
+              // tempat lain (Beranda / navigasi), jadi baris ini duplikat.
+              // Layar/fiturnya tetap ada — hanya baris menunya yang dihapus.
               const SizedBox(height: 8),
               // Status sinkronisasi cloud (Supabase) — offline-first.
               ListenableBuilder(
@@ -241,6 +227,75 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
+/// Pemilih warna aksen kartu (2.9.34): empat lingkaran warna, yang
+/// aktif diberi cincin + centang. Ketuk untuk menyimpan pilihan.
+class _AccentPicker extends StatelessWidget {
+  final AppState state;
+
+  const _AccentPicker({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: softSurface(context),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Row(
+          children: [
+            Icon(
+              Icons.palette_rounded,
+              size: 20,
+              color: state.accentColor,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                state.t('theme_accent'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            ...AppAccent.options.asMap().entries.map((entry) {
+              final index = entry.key;
+              final option = entry.value;
+              final selected = state.accentIndex == index;
+              return Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: GestureDetector(
+                  onTap: () => state.setAccent(index),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: option.color,
+                      shape: BoxShape.circle,
+                      border: selected
+                          ? Border.all(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurface,
+                              width: 2,
+                            )
+                          : null,
+                    ),
+                    child: selected
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Log aktivitas — cerminan modal #modalLogAktivitas (maks 50 entri).
 class ActivityLogScreen extends StatelessWidget {
   const ActivityLogScreen({super.key});
@@ -249,7 +304,7 @@ class ActivityLogScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(title: Text(state.t('settings_activity_log'))),
       body: state.logs.isEmpty
           ? Center(
@@ -270,7 +325,7 @@ class ActivityLogScreen extends StatelessWidget {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.gray,
+                    color: softSurface(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -303,7 +358,23 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.31 (Terbaru)',
+        'Version 2.9.34 (Terbaru)',
+        [
+          'Mode Gelap/Terang di Lainnya — pilihan tersimpan, tidak balik terang tiap buka aplikasi.',
+          'Warna aksen kartu bisa dipilih (Ungu, Biru, Hijau, Oranye) — dipakai tema + folder card.',
+          'Menu Lainnya dirapikan: Tagihan, Hutang Piutang, Kalender & Financial Wrapped dihapus dari sini (sudah ada di tempat lain).',
+        ],
+      ),
+      (
+        'Version 2.9.33',
+        [
+          'Animasi cairan import/export, progres nyata, export langsung tersimpan ke folder Download.',
+          'Perbaikan rentang export & backup Google Sheets (HTTP 405).',
+          'Rilis stabil pertama dengan keystore permanen — update berikutnya tinggal menimpa.',
+        ],
+      ),
+      (
+        'Version 2.9.31',
         [
           'Versi Android native (Flutter) — Dashboard, kunci PIN, manajemen profil, semua data tersimpan lokal di perangkat.',
         ],
@@ -324,7 +395,7 @@ class UpdateNotesScreen extends StatelessWidget {
       ),
     ];
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(title: Text(state.t('update_notes'))),
       body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -335,9 +406,9 @@ class UpdateNotesScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.gray,
+              color: softSurface(context),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColorOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +419,7 @@ class UpdateNotesScreen extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.white,
+                    color: cardSurface(context),
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: AppShadows.soft,
                   ),
@@ -377,11 +448,8 @@ class UpdateNotesScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF3A3A3C),
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(fontSize: 12),
                           ),
                         ),
                       ],

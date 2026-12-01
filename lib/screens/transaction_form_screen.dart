@@ -238,7 +238,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     final state = context.watchAppState();
     final showBukti = _metode != 'Cash';
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           _isEdit ? state.t('trx_edit') : state.t('modal_record_trx'),
@@ -248,7 +248,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, color: AppColors.black),

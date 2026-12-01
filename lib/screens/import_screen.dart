@@ -197,17 +197,17 @@ class _ImportScreenState extends State<ImportScreen> {
         ? _validTrx.length
         : _validDebts.length;
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('import_excel'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(
@@ -303,7 +303,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
-                _previewCard(state, validCount),
+                _previewCard(context, state, validCount),
               ],
               if (_picked && _fileError == null && validCount > 0) ...[
                 const SizedBox(height: 16),
@@ -337,7 +337,7 @@ class _ImportScreenState extends State<ImportScreen> {
     );
   }
 
-  Widget _previewCard(AppState state, int validCount) {
+  Widget _previewCard(BuildContext context, AppState state, int validCount) {
     if (_fileError != null) {
       return Container(
         width: double.infinity,
@@ -356,7 +356,7 @@ class _ImportScreenState extends State<ImportScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(

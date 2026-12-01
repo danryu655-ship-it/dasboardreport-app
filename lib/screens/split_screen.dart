@@ -47,7 +47,7 @@ class _SplitScreenState extends State<SplitScreen> {
     final state = context.watchAppState();
     final count = int.tryParse(_countCtrl.text.trim()) ?? 0;
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('split_title'),
@@ -57,7 +57,7 @@ class _SplitScreenState extends State<SplitScreen> {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(

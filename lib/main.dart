@@ -24,11 +24,20 @@ class DasboardReportApp extends StatelessWidget {
     // — aplikasi maupun widget test — selalu punya AppState di atas RootGate.
     return ChangeNotifierProvider(
       create: (_) => AppState(),
-      child: MaterialApp(
-        title: 'DasboardReport',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        home: const RootGate(),
+      child: Consumer<AppState>(
+        builder: (context, state, _) => MaterialApp(
+          title: 'DasboardReport',
+          debugShowCheckedModeBanner: false,
+          // Tema ikut pilihan user (2.9.34): terang/gelap + warna aksen,
+          // tersimpan di SharedPreferences dan dimuat di AppState.init.
+          theme: buildAppTheme(accent: state.accentColor),
+          darkTheme: buildAppTheme(
+            isDark: true,
+            accent: state.accentColor,
+          ),
+          themeMode: state.isDark ? ThemeMode.dark : ThemeMode.light,
+          home: const RootGate(),
+        ),
       ),
     );
   }
@@ -63,9 +72,9 @@ class _RootGateState extends State<RootGate> {
       future: _initFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Scaffold(
-            backgroundColor: AppColors.white,
-            body: Center(
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: const Center(
               child: CircularProgressIndicator(color: AppColors.purple),
             ),
           );

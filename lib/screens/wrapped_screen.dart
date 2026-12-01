@@ -62,7 +62,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
         : yearTrx.reduce((a, b) => a.nominal >= b.nominal ? a : b);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('wrap_title'),
@@ -72,7 +72,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(

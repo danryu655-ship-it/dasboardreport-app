@@ -29,7 +29,7 @@ class DebtsScreen extends StatelessWidget {
         .fold<int>(0, (sum, d) => sum + d.nominal);
 
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           state.t('debt_title'),
@@ -39,7 +39,7 @@ class DebtsScreen extends StatelessWidget {
             color: AppColors.black,
           ),
         ),
-        backgroundColor: AppColors.white,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: SafeArea(
@@ -142,7 +142,7 @@ class DebtsScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -334,7 +334,7 @@ class DebtsScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -377,7 +377,7 @@ class DebtsScreen extends StatelessWidget {
                 // Jenis.
                 Container(
                   decoration: BoxDecoration(
-                    color: AppColors.gray,
+                    color: softSurface(ctx),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
