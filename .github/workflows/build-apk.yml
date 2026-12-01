@@ -1,4 +1,13 @@
-name: Build APK (debug)
+name: Build APK (release)
+
+# Rilis stabil sejak 2.9.33 (1 Des 2026): APK release ditandatangani
+# keystore permanen yang sama di setiap build, jadi update berikutnya
+# tinggal menimpa (tidak perlu uninstall lagi). Keystore + password TIDAK
+# ada di repo — semuanya dari GitHub Secrets (lihat docs/UPDATE_AMAN.md):
+#   ANDROID_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS
+# Workflow debug lama (tiap runner bikin debug keystore baru) adalah
+# penyebab APK lama tidak bisa ditimpa — JANGAN kembali ke --debug
+# untuk rilis.
 
 on:
   push:
@@ -39,9 +48,30 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug APK
+      - name: Restore release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_BASE64" || { echo "ANDROID_KEYSTORE_BASE64 belum diset"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "KEYSTORE_PASSWORD belum diset"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "KEY_PASSWORD belum diset"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "KEY_ALIAS belum diset"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=release.keystore
+          EOF
+          ls -l android/release.keystore android/key.properties
+
+      - name: Build release APK
         run: >
-          flutter build apk --debug
+          flutter build apk --release
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           --dart-define=SHEETS_WEBAPP_URL=${{ secrets.SHEETS_WEBAPP_URL }}
@@ -49,14 +79,14 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: app-release
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
       - name: Create release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: debug-2.9.31-${{ github.run_number }}
-          name: DasboardReport 2.9.31 debug APK (build ${{ github.run_number }})
-          files: build/app/outputs/flutter-apk/app-debug.apk
+          tag_name: release-2.9.33-${{ github.run_number }}
+          name: DasboardReport 2.9.33 release APK (build ${{ github.run_number }})
+          files: build/app/outputs/flutter-apk/app-release.apk
           fail_on_unmatched_files: true
