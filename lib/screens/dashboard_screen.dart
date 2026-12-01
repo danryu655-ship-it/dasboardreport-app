@@ -293,7 +293,7 @@ class DashboardScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'DasboardReport',
+                            'DasboardReports',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w800,

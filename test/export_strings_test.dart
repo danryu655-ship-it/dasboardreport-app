@@ -21,7 +21,7 @@ void main() {
         expect(map[key], isNotNull, reason: '$locale.$key hilang');
         expect(map[key]!.trim(), isNotEmpty, reason: '$locale.$key kosong');
       }
-      expect(map['app_version'], 'DasboardReport v2.9.34');
+      expect(map['app_version'], 'DasboardReports v2.9.34');
       expect(map['export_no_data'], contains('{from}'));
       expect(map['export_no_data'], contains('{to}'));
     }

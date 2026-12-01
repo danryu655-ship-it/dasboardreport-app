@@ -218,3 +218,18 @@ dasboardreport-app itu"). Yang sudah dilakukan:
   terang hardcoded di sebagian container — tetap berfungsi, hanya belum
   sepenuhnya gelap. Donut chart Laporan yang kosong tetap memakai cincin
   abu-abu (CustomPainter, terlihat di kedua mode).
+
+## Varian berdampingan "DasboardReports" — 2.9.34+4 (1 Des 2026)
+
+- **Tujuan:** APK baru bisa dipasang berdampingan dengan APK lama
+  (`com.dasboardreport.app`, 2.9.32) tanpa menimpanya, supaya data lama
+  aman sampai migrasi lewat CSV terverifikasi.
+- **Yang berubah:** `applicationId` + `namespace` Android jadi
+  `com.dasboardreports.app` (MainActivity dipindah ke paket Kotlin itu),
+  nama tampil jadi `DasboardReports` (label manifest, judul MaterialApp,
+  header Beranda, string `app_version`), versi `2.9.34+4` (versionName
+  tetap 2.9.34, versionCode naik jadi 4). Nama paket Dart
+  (`package:dasboardreport`) TIDAK diubah. Tidak ada perubahan fitur.
+- **Catatan rilis:** workflow CI meng-hardcode tag
+  `release-2.9.33-<run_number>`, jadi rilis ini akan bernama
+  `release-2.9.33-27` padahal isinya 2.9.34+4 (cacat penamaan saja).

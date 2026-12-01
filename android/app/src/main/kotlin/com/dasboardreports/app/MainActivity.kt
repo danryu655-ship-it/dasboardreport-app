@@ -1,4 +1,4 @@
-package com.dasboardreport.app
+package com.dasboardreports.app
 
 import io.flutter.embedding.android.FlutterActivity
 

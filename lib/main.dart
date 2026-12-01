@@ -26,7 +26,7 @@ class DasboardReportApp extends StatelessWidget {
       create: (_) => AppState(),
       child: Consumer<AppState>(
         builder: (context, state, _) => MaterialApp(
-          title: 'DasboardReport',
+          title: 'DasboardReports',
           debugShowCheckedModeBanner: false,
           // Tema ikut pilihan user (2.9.34): terang/gelap + warna aksen,
           // tersimpan di SharedPreferences dan dimuat di AppState.init.
