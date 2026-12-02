@@ -10,7 +10,6 @@ import 'bug_report_screen.dart';
 import 'export_screen.dart';
 import 'import_screen.dart';
 import 'lock_screen.dart';
-import 'profile_screen.dart';
 
 /// Layar "Lainnya" (pengaturan) — cerminan modal #modalSettings di web.
 /// v1: TIDAK ADA item Backup GSheet (scope: tanpa sinkronisasi server).
@@ -108,15 +107,12 @@ class MoreScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              SettingsItem(
-                icon: Icons.group_rounded,
-                iconColor: AppColors.blue,
-                label: state.t('settings_profile'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                ),
-              ),
-              const SizedBox(height: 8),
+              // Manajemen Profil TIDAK lagi di menu ini (2.9.36):
+              // pengelolaannya sudah ada di tempat lain (ketuk nama profil
+              // di Beranda) — sama seperti Tagihan/Hutang/Kalender/Wrapped
+              // di 2.9.34. Layar/fiturnya tetap ada (profile_screen.dart,
+              // termasuk ikon hapus profil 2.9.35) — hanya baris menunya
+              // yang dihapus.
               // Hapus Data (2.9.35) — HAPUS LOKAL SAJA: semua data di HP
               // dihapus, Supabase + Google Sheet TIDAK ikut terhapus.
               // Sesi anonim ikut di-sign-out supaya data lama tidak balik
@@ -338,59 +334,85 @@ class _AccentPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Preview langsung (2.9.36): empat bilah mini di bawah pilihan warna
+    // menunjukkan warna kartu Ringkasan Beranda untuk aksen yang aktif —
+    // begitu warna diketuk, bilah ini ikut berubah.
+    final previewColors = summaryCardColors(state.accentColor);
     return Material(
       color: softSurface(context),
       borderRadius: BorderRadius.circular(14),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        child: Row(
+        child: Column(
           children: [
-            Icon(
-              Icons.palette_rounded,
-              size: 20,
-              color: state.accentColor,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                state.t('theme_accent'),
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            ...AppAccent.options.asMap().entries.map((entry) {
-              final index = entry.key;
-              final option = entry.value;
-              final selected = state.accentIndex == index;
-              return Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: GestureDetector(
-                  onTap: () => state.setAccent(index),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: option.color,
-                      shape: BoxShape.circle,
-                      border: selected
-                          ? Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurface,
-                              width: 2,
-                            )
-                          : null,
-                    ),
-                    child: selected
-                        ? const Icon(
-                            Icons.check_rounded,
-                            size: 16,
-                            color: Colors.white,
-                          )
-                        : null,
+            Row(
+              children: [
+                Icon(
+                  Icons.palette_rounded,
+                  size: 20,
+                  color: state.accentColor,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    state.t('theme_accent'),
+                    style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
-              );
-            }),
+                ...AppAccent.options.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final option = entry.value;
+                  final selected = state.accentIndex == index;
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: GestureDetector(
+                      onTap: () => state.setAccent(index),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: option.color,
+                          shape: BoxShape.circle,
+                          border: selected
+                              ? Border.all(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                  width: 2,
+                                )
+                              : null,
+                        ),
+                        child: selected
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                for (var i = 0; i < previewColors.length; i++)
+                  Expanded(
+                    child: Container(
+                      height: 26,
+                      margin: EdgeInsets.only(
+                        right: i == previewColors.length - 1 ? 0 : 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: previewColors[i],
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

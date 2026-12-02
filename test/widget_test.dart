@@ -9,7 +9,7 @@ void main() {
   testWidgets('Aplikasi DasboardReport dapat di-build', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const DasboardReportApp());
+    await tester.pumpWidget(DasboardReportApp(startedAt: DateTime.now()));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MaterialApp), findsOneWidget);
   });

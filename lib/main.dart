@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
@@ -5,18 +7,25 @@ import 'package:provider/provider.dart';
 import 'app_state.dart';
 import 'screens/home_shell.dart';
 import 'screens/lock_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Waktu aplikasi mulai dibuka (untuk menghitung durasi splash
+  // 30 detik, seperti aplikasi Nihongo Santai).
+  final startedAt = DateTime.now();
   // Locale id-ID untuk format tanggal/Rupiah (cerminan Intl web).
   await initializeDateFormatting('id_ID', null);
-  runApp(const DasboardReportApp());
+  runApp(DasboardReportApp(startedAt: startedAt));
 }
 
 class DasboardReportApp extends StatelessWidget {
-  const DasboardReportApp({super.key});
+  const DasboardReportApp({super.key, required this.startedAt});
+
+  /// Waktu aplikasi mulai dibuka (untuk durasi splash).
+  final DateTime startedAt;
 
   @override
   Widget build(BuildContext context) {
@@ -36,18 +45,21 @@ class DasboardReportApp extends StatelessWidget {
             accent: state.accentColor,
           ),
           themeMode: state.isDark ? ThemeMode.dark : ThemeMode.light,
-          home: const RootGate(),
+          home: RootGate(startedAt: startedAt),
         ),
       ),
     );
   }
 }
 
-/// Gerbang awal: inisialisasi state → welcome (tanpa profil) →
-/// kunci PIN (bila ada) → shell utama.
+/// Gerbang awal: splash (saat dibuka) → inisialisasi state → welcome
+/// (tanpa profil) → kunci PIN (bila ada) → shell utama.
 /// Listener di root mereset timer idle di setiap interaksi (cerminan web).
 class RootGate extends StatefulWidget {
-  const RootGate({super.key});
+  const RootGate({super.key, required this.startedAt});
+
+  /// Waktu aplikasi mulai dibuka (untuk durasi splash).
+  final DateTime startedAt;
 
   @override
   State<RootGate> createState() => _RootGateState();
@@ -55,6 +67,16 @@ class RootGate extends StatefulWidget {
 
 class _RootGateState extends State<RootGate> {
   late final Future<void> _initFuture;
+  bool _showSplash = true;
+  Timer? _splashTimer;
+  Duration _splashRemaining = const Duration(seconds: 30);
+
+  /// Splash tampil total 30 detik sejak aplikasi dibuka (2.9.36,
+  /// seperti aplikasi Nihongo Santai), bisa di-skip dengan ketukan.
+  /// Inisialisasi state tetap jalan di belakang splash — splash tidak
+  /// menunda sinkronisasi/import, dan kunci PIN (bila ada) muncul
+  /// setelah splash selesai/di-skip.
+  static const _splashTotal = Duration(seconds: 30);
 
   @override
   void initState() {
@@ -64,10 +86,44 @@ class _RootGateState extends State<RootGate> {
         context.read<AppState>().startIdleTimer();
       }
     });
+    final remaining = splashRemaining(
+      widget.startedAt,
+      DateTime.now(),
+      total: _splashTotal,
+    );
+    if (remaining == Duration.zero) {
+      _showSplash = false;
+    } else {
+      _splashRemaining = remaining;
+      _splashTimer = Timer(remaining, () {
+        if (mounted) setState(() => _showSplash = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _splashTimer?.cancel();
+    super.dispose();
+  }
+
+  void _skipSplash() {
+    _splashTimer?.cancel();
+    if (_showSplash) setState(() => _showSplash = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    // Splash hanya saat aplikasi dibuka (bukan tiap ganti halaman):
+    // _showSplash hanya benar sekali per proses, dan kunci PIN /
+    // idle-lock sesudahnya tidak memunculkan splash lagi.
+    if (_showSplash) {
+      return SplashScreen(
+        accent: context.watch<AppState>().accentColor,
+        remaining: _splashRemaining,
+        onSkip: _skipSplash,
+      );
+    }
     return FutureBuilder<void>(
       future: _initFuture,
       builder: (context, snapshot) {

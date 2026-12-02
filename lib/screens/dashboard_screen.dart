@@ -255,6 +255,9 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final recent = state.recentTransactions;
+    // Kartu Ringkasan memakai gradasi aksen (2.9.36) — bukan lagi
+    // ungu/biru/hijau/oranye tetap.
+    final cardColors = summaryCardColors(state.accentColor);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -274,7 +277,8 @@ class DashboardScreen extends StatelessWidget {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: AppColors.purple,
+                          // Logo ikut warna aksen (2.9.36).
+                          color: state.accentColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         clipBehavior: Clip.antiAlias,
@@ -320,10 +324,10 @@ class DashboardScreen extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     Icons.person_rounded,
                                     size: 13,
-                                    color: AppColors.purple,
+                                    color: state.accentColor,
                                   ),
                                   const SizedBox(width: 4),
                                   ConstrainedBox(
@@ -388,33 +392,65 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ---------- Saldo utama ----------
-              Text(
-                state.t('main_balance'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+              // ---------- Saldo utama: kartu gradasi aksen (2.9.36) ----------
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: balanceGradientColors(state.accentColor),
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    state.isPrivacyMode
-                        ? 'Rp •••'
-                        : formatRupiah(state.balance),
-                    style: Theme.of(context).textTheme.displayLarge,
-                  ),
-                  CircleIconButton(
-                    size: 34,
-                    iconSize: 16,
-                    icon: state.isPrivacyMode
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                    onTap: state.togglePrivacy,
-                  ),
-                ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      state.t('main_balance'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            state.isPrivacyMode
+                                ? 'Rp •••'
+                                : formatRupiah(state.balance),
+                            style: Theme.of(context).textTheme.displayLarge
+                                ?.copyWith(color: Colors.white),
+                          ),
+                        ),
+                        Material(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: state.togglePrivacy,
+                            customBorder: const CircleBorder(),
+                            child: SizedBox(
+                              width: 34,
+                              height: 34,
+                              child: Icon(
+                                state.isPrivacyMode
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -468,7 +504,7 @@ class DashboardScreen extends StatelessWidget {
                 childAspectRatio: 1.35,
                 children: [
                   SummaryCard(
-                    color: AppColors.purple,
+                    color: cardColors[0],
                     icon: Icons.arrow_downward_rounded,
                     label: state.t('income'),
                     amount: state.isPrivacyMode
@@ -477,7 +513,7 @@ class DashboardScreen extends StatelessWidget {
                     onTap: () => _showMonthDetail(context, state, 'pemasukan'),
                   ),
                   SummaryCard(
-                    color: AppColors.blue,
+                    color: cardColors[1],
                     icon: Icons.arrow_upward_rounded,
                     label: state.t('expense'),
                     amount: state.isPrivacyMode
@@ -487,7 +523,7 @@ class DashboardScreen extends StatelessWidget {
                         _showMonthDetail(context, state, 'pengeluaran'),
                   ),
                   SummaryCard(
-                    color: AppColors.green,
+                    color: cardColors[2],
                     icon: Icons.receipt_long_rounded,
                     label: state.t('upcoming_bills'),
                     amount: '${state.unpaidBills.length} Item',
@@ -496,7 +532,7 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
                   SummaryCard(
-                    color: AppColors.orange,
+                    color: cardColors[3],
                     icon: Icons.warning_rounded,
                     label: state.t('active_receivables'),
                     amount: state.isPrivacyMode

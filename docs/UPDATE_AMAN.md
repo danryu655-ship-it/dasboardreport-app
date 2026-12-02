@@ -308,3 +308,40 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    masalah, `flutter test` semua lolos (lihat laporan serah terima
    2.9.35), build release lokal + `aapt2 dump badging` menunjukkan
    package `com.dasboardreports.app`, versionCode 5, versionName 2.9.35.
+
+## 2.9.36 (2 Des 2026 — laporan user 00:31 WIB: aksen hanya mengubah logo, bukan kartu; + splash screen 00:32 WIB)
+
+1. **Kartu ikut warna aksen.** Pemilih aksen di Lainnya ("Warna Kartu")
+   kini benar-benar mengubah kartu: keempat kartu Ringkasan Beranda
+   memakai gradasi aksen (`summaryCardColors` di `lib/theme.dart`) —
+   Pemasukan = aksen utuh, Pengeluaran = aksen −0.10 lightness,
+   Tagihan = −0.18 (hue +0.03), Piutang = −0.27 (hue −0.03). Keempatnya
+   jelas berbeda dan teks putih tetap terbaca (semua turunan lebih
+   gelap dari aksen dasar; kontras putih ≥ 2.5, diuji di
+   `test/accent_cards_test.dart`). Kartu saldo utama (Main balance)
+   juga memakai gradasi aksen; logo + ikon profil di header Beranda
+   ikut aksen. Preview empat bilah mini di bawah pemilih aksen di
+   Lainnya menunjukkan warna kartu untuk aksen yang aktif — berubah
+   langsung saat warna diketuk.
+2. **Splash screen (meniru aplikasi Nihongo Santai).** Saat aplikasi
+   dibuka tampil layar penuh warna aksen: logo besar membulat
+   (assets/logo.png), nama "DasboardReports", subjudul "Pemasukan,
+   Pengeluaran & Tagihan", animasi masuk halus (fade + scale ~800 ms),
+   bilah progres sisa waktu, dan petunjuk "Ketuk untuk lanjut".
+   **Tampil total 30 detik sejak aplikasi dibuka (termasuk waktu
+   native splash/inisialisasi) dan bisa dilewati dengan ketukan di
+   mana saja** — supaya tidak menjebak pengguna. Splash hanya tampil
+   sekali saat aplikasi dibuka (bukan tiap ganti halaman, bukan saat
+   kunci PIN muncul lagi setelah idle). Inisialisasi state tetap jalan
+   di belakang splash, jadi splash tidak menunda sinkronisasi/import;
+   kunci PIN (bila ada) muncul setelah splash selesai/di-skip.
+3. **Baris "Manajemen Profil" dihapus dari menu Lainnya (2.9.36).**
+   Pengelolaannya sudah ada di tempat lain: ketuk nama profil di
+   Beranda → layar Manajemen Profil (termasuk ikon hapus profil
+   2.9.35). Hanya baris menunya yang dihapus; layar/fiturnya tetap
+   ada (`lib/screens/profile_screen.dart`).
+4. **Versi:** `2.9.36+6` (versionName 2.9.36, versionCode 6 — naik dari
+   5, menimpa 2.9.35+5 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK berubah,
+   keystore release permanen sama). Tidak ada perubahan perilaku
+   sync/hapus/fitur lain.

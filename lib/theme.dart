@@ -57,6 +57,47 @@ class AppAccent {
       options[parseIndex(index)].color;
 }
 
+/// Warna kartu mengikuti aksen (2.9.36 — laporan user 2 Des 2026:
+/// pemilih aksen 2.9.34 hanya mengubah logo/seed, kartunya tetap
+/// ungu-biru-hijau-oranye. Sekarang keempat kartu Ringkasan Beranda
+/// memakai gradasi warna aksen pilihan user).
+///
+/// Tangga lightness relatif terhadap aksen (hue nyaris sama, hanya
+/// digeser sedikit pada kartu 2-3 supaya tetap terasa berbeda):
+/// [0] Pemasukan = aksen utuh, [1] Pengeluaran = −0.10,
+/// [2] Tagihan = −0.18 (hue +0.03), [3] Piutang = −0.27 (hue −0.03).
+/// Semua turunan lebih gelap dari aksen dasar — aksen dasar sendiri
+/// sudah dipakai dengan teks putih di desain lama — jadi teks putih
+/// tetap terbaca di mode terang maupun gelap.
+List<Color> summaryCardColors(Color accent) {
+  return [
+    _accentShade(accent),
+    _accentShade(accent, lightnessDelta: -0.10),
+    _accentShade(accent, lightnessDelta: -0.18, hueDelta: 0.03),
+    _accentShade(accent, lightnessDelta: -0.27, hueDelta: -0.03),
+  ];
+}
+
+/// Gradasi kartu saldo utama (Main balance): aksen -> aksen digelapkan.
+List<Color> balanceGradientColors(Color accent) => [
+  accent,
+  _accentShade(accent, lightnessDelta: -0.18),
+];
+
+/// Aksen digeser lightness (dan sedikit hue). Lightness dijepit
+/// 0.12..0.85 supaya tidak jadi hitam pekat atau terlalu pucat
+/// untuk teks putih.
+Color _accentShade(
+  Color base, {
+  double lightnessDelta = 0,
+  double hueDelta = 0,
+}) {
+  final hsl = HSLColor.fromColor(base);
+  final lightness = (hsl.lightness + lightnessDelta).clamp(0.12, 0.85);
+  final hue = (hsl.hue + hueDelta * 360) % 360;
+  return hsl.withLightness(lightness).withHue(hue).toColor();
+}
+
 class AppRadius {
   static const double card = 20.0;
   static const double panel = 20.0;
