@@ -383,3 +383,20 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    keystore release permanen sama).
 4. **Verifikasi lokal:** `flutter analyze` 0 error/warning (32 info
    deprecasi lama), `flutter test` 137/137 lolos.
+
+## 2.9.39 (3 Des 2026 — izin internet hilang di APK release)
+
+1. **Izin INTERNET ditambahkan ke manifest utama.**
+   Template Flutter hanya menaruh izin INTERNET di manifest
+   debug/profile, bukan di main — akibatnya APK release tidak bisa
+   akses jaringan sama sekali (semua panggilan jaringan gagal
+   'Failed host lookup (errno = 7)'). Sinkronisasi cloud dan backup
+   Google Sheets kini bisa jalan lagi. Pelajaran dari ACPM 3 Des 2026.
+2. **Catatan Update di aplikasi dilengkapi (aturan 2 Des):** entri
+   2.9.39 ini; label "(Terbaru)" pindah dari 2.9.37 ke 2.9.39.
+3. **Versi:** `2.9.39+9` (versionName 2.9.39, versionCode 9 — naik dari
+   8, menimpa 2.9.38 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK berubah,
+   keystore release permanen sama).
+4. **Verifikasi lokal:** `flutter analyze` 0 error/warning (32 info
+   deprecasi lama), `flutter test` 137/137 lolos.

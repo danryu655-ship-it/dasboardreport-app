@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Izin internet WAJIB di manifest main (bukan cuma debug): tanpa ini,
+         proses aplikasi ditolak sistem saat resolve DNS — semua panggilan
+         jaringan gagal 'Failed host lookup (errno = 7)'. Pelajaran ACPM
+         3 Des 2026. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="DasboardReports"
         android:name="${applicationName}"

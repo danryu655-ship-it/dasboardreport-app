@@ -473,7 +473,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.38 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.39 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -482,7 +482,13 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.37 (Terbaru)',
+        'Version 2.9.39 (Terbaru)',
+        [
+          'Perbaikan izin internet — aplikasi kini bisa akses jaringan. Sebelumnya sinkronisasi cloud dan backup Google Sheets gagal karena izin INTERNET tidak ada di manifest utama (hanya ada di manifest debug).',
+        ],
+      ),
+      (
+        'Version 2.9.37',
         [
           'Ikon HD baru — logo dibuat ulang dari nol di resolusi tinggi, jauh lebih tajam di launcher, Beranda, dan splash screen.',
         ],
