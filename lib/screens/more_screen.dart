@@ -473,7 +473,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.31 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.38 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -482,7 +482,21 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.35 (Terbaru)',
+        'Version 2.9.37 (Terbaru)',
+        [
+          'Ikon HD baru — logo dibuat ulang dari nol di resolusi tinggi, jauh lebih tajam di launcher, Beranda, dan splash screen.',
+        ],
+      ),
+      (
+        'Version 2.9.36',
+        [
+          'Kartu Ringkasan Beranda kini mengikuti warna aksen yang dipilih (Ungu, Biru, Hijau, Oranye), lengkap dengan preview empat bilah mini di pemilih warna.',
+          'Splash screen baru saat aplikasi dibuka — tampil 30 detik dan bisa dilewati dengan ketukan di mana saja.',
+          'Baris "Manajemen Profil" dihapus dari menu Lainnya (pengelolaannya ada di layar profil lewat ketuk nama profil di Beranda).',
+        ],
+      ),
+      (
+        'Version 2.9.35',
         [
           'Hapus Profil di Manajemen Profil — profil beserta semua transaksi, tagihan, dan utang/piutangnya terhapus permanen (juga di Supabase dan Google Sheets pada backup berikutnya). Profil aktif pindah otomatis ke profil lain; satu-satunya profil tidak bisa dihapus.',
           'Backup Google Sheets kini menghapus baris yang sudah dihapus di aplikasi (bukan lagi arsip). WAJIB deploy ulang Apps Script — lihat Catatan Update di atas / docs/UPDATE_AMAN.md, karena data yang terhapus di Sheet tidak bisa kembali.',

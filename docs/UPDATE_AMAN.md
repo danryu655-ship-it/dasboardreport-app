@@ -365,3 +365,21 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    AGP baru, sementara proyek pin Gradle 8.12 + AGP 8.9.1 — masalah
    lingkungan lama, bukan karena perubahan ikon. CI GitHub pakai
    Flutter 3.35.7 yang sudah terbukti bisa build proyek ini.
+
+## 2.9.38 (2 Des 2026 — catatan update di aplikasi ketinggalan)
+
+1. **Catatan Update di aplikasi dilengkapi.** Layar "Catatan Update"
+   (Lainnya) mentok di 2.9.35 padahal aplikasi sudah 2.9.37.
+   Ditambahkan entri 2.9.36 (kartu ikut warna aksen + splash screen
+   + hapus baris Manajemen Profil dari Lainnya) dan 2.9.37 (ikon HD
+   baru); label "(Terbaru)" pindah dari 2.9.35 ke 2.9.37. Tidak ada
+   perubahan fitur lain.
+2. **Aturan baru (user 2 Des ~20:22 WIB): setiap update WAJIB masuk
+   ke Catatan Update di aplikasi** — biar tahu apa saja yang sudah
+   berubah.
+3. **Versi:** `2.9.38+8` (versionName 2.9.38, versionCode 8 — naik dari
+   7, menimpa 2.9.37 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK berubah,
+   keystore release permanen sama).
+4. **Verifikasi lokal:** `flutter analyze` 0 error/warning (32 info
+   deprecasi lama), `flutter test` 137/137 lolos.
