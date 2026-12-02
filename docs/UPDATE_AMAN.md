@@ -345,3 +345,23 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK berubah,
    keystore release permanen sama). Tidak ada perubahan perilaku
    sync/hapus/fitur lain.
+
+## 2.9.37 (2 Des 2026 — laporan user 17:42 WIB: logo lama "kg HD", minta dibuatkan lebih bagus)
+
+1. **Ikon HD baru.** Logo dibuat ulang dari nol di resolusi 1600
+   (desain sama: kotak ungu + grafik batang naik), jauh lebih tajam
+   dari logo lama yang pecah. Dipakai di semua tempat: ikon launcher
+   (mipmap mdpi–xxxhdpi via `flutter_launcher_icons`), logo Beranda
+   dan splash screen (`assets/logo.png`, tadinya cuma 45×45), serta
+   listing APKPure (`apkpure-icon-512-v2.png` + banner v2). Sudut
+   ikon transparan. Tidak ada perubahan kode/fitur lain.
+2. **Versi:** `2.9.37+7` (versionName 2.9.37, versionCode 7 — naik dari
+   6, menimpa 2.9.36 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK berubah,
+   keystore release permanen sama).
+3. **Catatan build:** `flutter analyze` 0 error/warning (32 info
+   deprecasi lama), `flutter test` 137/137 lolos. Build APK lokal
+   GAGAL karena Flutter di VM ini (3.50.0) minta Gradle ≥9.3.1 +
+   AGP baru, sementara proyek pin Gradle 8.12 + AGP 8.9.1 — masalah
+   lingkungan lama, bukan karena perubahan ikon. CI GitHub pakai
+   Flutter 3.35.7 yang sudah terbukti bisa build proyek ini.
