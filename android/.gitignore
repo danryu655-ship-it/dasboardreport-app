@@ -1,0 +1,17 @@
+gradle-wrapper.jar
+/.gradle
+/captures/
+/gradlew
+/gradlew.bat
+/local.properties
+GeneratedPluginRegistrant.java
+.cxx/
+
+# Remember to never publicly share your keystore.
+# See https://flutter.dev/to/reference-keystore
+# JANGAN PERNAH commit keystore / password ke repo. File-file ini
+# hanya ada di mesin build / GitHub Secrets (lihat docs/UPDATE_AMAN.md).
+key.properties
+keystore.properties
+**/*.keystore
+**/*.jks
