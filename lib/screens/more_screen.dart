@@ -157,9 +157,7 @@ class MoreScreen extends StatelessWidget {
                       : DateFormat(
                           'd MMM yyyy, HH.mm',
                           state.lang == 'en' ? 'en_US' : 'id_ID',
-                        ).format(
-                          DateTime.fromMillisecondsSinceEpoch(lastMs),
-                        );
+                        ).format(DateTime.fromMillisecondsSinceEpoch(lastMs));
                   final isSyncing = sync.status == SyncStatus.syncing;
                   return Column(
                     children: [
@@ -347,11 +345,7 @@ class _AccentPicker extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.palette_rounded,
-                  size: 20,
-                  color: state.accentColor,
-                ),
+                Icon(Icons.palette_rounded, size: 20, color: state.accentColor),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -473,7 +467,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.39 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.40 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -482,7 +476,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.39 (Terbaru)',
+        'Version 2.9.40 (Terbaru)',
+        [
+          'Ringkasan Bulanan baru di layar Laporan — grafik batang pemasukan vs pengeluaran 6 bulan terakhir (termasuk bulan berjalan). Ketuk batang bulan untuk melihat detailnya.',
+          'Detail per bulan: total pemasukan, total pengeluaran, dan selisih. Bulan bisa digeser mundur/maju (tidak bisa melewati bulan berjalan).',
+          'Rincian pengeluaran per kategori untuk bulan terpilih, lengkap dengan batang, nominal, dan persentase — urut dari yang terbesar.',
+        ],
+      ),
+      (
+        'Version 2.9.39',
         [
           'Perbaikan izin internet — aplikasi kini bisa akses jaringan. Sebelumnya sinkronisasi cloud dan backup Google Sheets gagal karena izin INTERNET tidak ada di manifest utama (hanya ada di manifest debug).',
         ],
@@ -601,8 +603,9 @@ class UpdateNotesScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             item,
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(fontSize: 12),
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodyMedium?.copyWith(fontSize: 12),
                           ),
                         ),
                       ],

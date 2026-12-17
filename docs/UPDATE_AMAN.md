@@ -400,3 +400,29 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    keystore release permanen sama).
 4. **Verifikasi lokal:** `flutter analyze` 0 error/warning (32 info
    deprecasi lama), `flutter test` 137/137 lolos.
+
+## 2.9.40 (17 Des 2026 — fitur baru: grafik ringkasan bulanan)
+
+1. **Ringkasan Bulanan di layar Laporan.** Kartu "Ringkasan Bulanan"
+   di bagian atas layar Laporan membuka layar baru berisi grafik
+   batang pemasukan vs pengeluaran 6 bulan terakhir (termasuk bulan
+   berjalan), digambar dengan CustomPainter (tanpa package chart /
+   dependency baru). Warna pemasukan mengikuti warna aksen pilihan
+   user, pengeluaran merah; legenda selalu tampil dan terbaca di mode
+   terang/gelap. Ketuk kelompok batang satu bulan untuk memilih bulan
+   itu (bulan terpilih diberi latar lembut, bulan lain diredupkan).
+2. **Detail per bulan + rincian kategori.** Pemilih bulan mundur/maju
+   (tidak bisa melewati bulan berjalan) menampilkan total pemasukan,
+   total pengeluaran, dan selisih bulan terpilih, plus rincian
+   pengeluaran per kategori (batang horizontal + nominal +
+   persentase, urut terbesar ke terkecil). Bulan kosong menampilkan
+   keadaan kosong yang rapi. Data menghormati profil aktif dan mode
+   privasi (nominal jadi •••). Logika agregasi murni di
+   `lib/monthly_summary.dart` + unit test
+   `test/monthly_summary_test.dart` (termasuk bulan kosong dan lintas
+   tahun); hanya jenis pemasukan/pengeluaran yang dihitung.
+3. **Versi:** `2.9.40+10` (versionName 2.9.40, versionCode 10 — naik
+   dari 9, menimpa 2.9.39+9 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada perubahan
+   perilaku sync/hapus/fitur lain.
