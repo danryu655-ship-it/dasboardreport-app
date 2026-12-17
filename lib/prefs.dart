@@ -55,6 +55,17 @@ class PrefsHelper {
   static Future<void> setBalanceCardTheme(String storageKey) async =>
       (await _prefs).setString(_kBalanceCardTheme, storageKey);
 
+  // ---------- Efek animasi hari raya (2.9.44) ----------
+  static const _kHolidayEffectsEnabled = 'holiday_effects_enabled';
+
+  /// Efek animasi hari raya menyala? Default MENYALA — belum pernah
+  /// memilih berarti true.
+  static Future<bool> getHolidayEffectsEnabled() async =>
+      (await _prefs).getBool(_kHolidayEffectsEnabled) ?? true;
+
+  static Future<void> setHolidayEffectsEnabled(bool enabled) async =>
+      (await _prefs).setBool(_kHolidayEffectsEnabled, enabled);
+
   static Future<String?> getPin(String profile) async =>
       (await _prefs).getString(_pinKey(profile));
 
@@ -76,8 +87,8 @@ class PrefsHelper {
 
   /// Reset preferensi yang terkait DATA (dipakai "Hapus Data", 2.9.35):
   /// profil aktif, waktu sync terakhir, dan SEMUA PIN profil. Bahasa,
-  /// tema, warna aksen, dan tema kartu saldo BUKAN data — sengaja
-  /// dipertahankan.
+  /// tema, warna aksen, tema kartu saldo, dan toggle efek hari raya
+  /// BUKAN data — sengaja dipertahankan.
   static Future<void> clearDataPreferences() async {
     final prefs = await _prefs;
     await prefs.remove(_kActiveProfile);

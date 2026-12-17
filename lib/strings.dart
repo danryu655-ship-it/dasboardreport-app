@@ -104,6 +104,10 @@ class AppStrings {
           'Tema hari raya sedang aktif, jadi warna seluruh aplikasi '
           'mengikuti tema. Pilihan Warna Kartu tetap tersimpan dan '
           'berlaku lagi begitu tema non-hari-raya dipilih.',
+      'holiday_effects': 'Efek Hari Raya',
+      'holiday_effects_hint':
+          'Salju, petasan, lampion, dan efek lain saat tema hari '
+          'raya aktif',
       'settings_activity_log': 'Log Aktivitas',
       'settings_pin': 'Pengaturan PIN',
       'settings_profile': 'Manajemen Profil',
@@ -476,6 +480,10 @@ class AppStrings {
           'A holiday theme is active, so the whole app follows its '
           'colors. Your Card Color choice is still saved and applies '
           'again once a non-holiday theme is selected.',
+      'holiday_effects': 'Holiday Effects',
+      'holiday_effects_hint':
+          'Snow, fireworks, lanterns, and more while a holiday '
+          'theme is active',
       'settings_activity_log': 'Activity Log',
       'settings_pin': 'PIN Security',
       'settings_profile': 'Profile Management',

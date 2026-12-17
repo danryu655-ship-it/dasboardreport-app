@@ -519,3 +519,40 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama). Tidak ada perubahan
    perilaku sync/hapus/fitur lain.
+
+## 2.9.44 (17 Des 2026 — efek animasi per hari raya)
+
+1. **Efek animasi per hari raya.** Permintaan user 17 Des 15:16 WIB:
+   tiap hari raya ada efeknya. File baru `lib/holiday_effects.dart`
+   berisi overlay + painter per efek (CustomPainter, tanpa
+   aset/dependency baru, partikel ±40–70 dengan seed deterministik):
+   Natal salju jatuh bergoyang halus (55 butir; biru-abu lembut di
+   latar terang, putih di gelap), Tahun Baru petasan meledak
+   berkala (7 slot ledakan x 26 titik emas/ungu muda/merah muda,
+   menyebar lalu memudar + gravitasi halus), Imlek 12 lampion
+   merah/oranye melayang naik berayun (barongsai tidak digambar —
+   terlalu kompleks tanpa aset), Idul Fitri 44 bintang emas
+   berkelip + 8 ketupat hijau melayang sangat halus, Kemerdekaan
+   60 konfeti merah-putih jatuh berputar dan berkepak. Opasitas
+   rendah-sedang dan kecepatan lambat supaya teks tetap terbaca.
+2. **Kapan berjalan.** Overlay dipasang di `home_shell.dart` di atas
+   seluruh shell (semua tab + navigasi), `IgnorePointer` +
+   `RepaintBoundary` sehingga sentuhan/scroll tidak terganggu dan
+   konten tidak ikut repaint. Hanya terpasang bila toggle menyala
+   DAN tema hari raya sedang efektif (manual, atau Otomatis saat
+   musim) — `AppState.showHolidayEffects`. Di luar itu tidak ada
+   overlay dan tidak ada ticker berjalan. Ticker juga berhenti
+   saat aplikasi di latar (lifecycle) dan lanjut saat kembali ke
+   depan, tanpa lompatan partikel.
+3. **Toggle "Efek Hari Raya".** Sakelar baru di Lainnya tepat di
+   bawah Tema Kartu Saldo (pola Mode Gelap, label + keterangan
+   id/en), default MENYALA, tersimpan permanen di prefs key
+   `holiday_effects_enabled` (tidak ikut terhapus di "Hapus Data",
+   seperti tema/aksen). Mematikan menghentikan animasi seketika;
+   tema dan warna aplikasi tidak berubah.
+4. **Versi:** `2.9.44+14` (versionName 2.9.44, versionCode 14 — naik
+   dari 13, menimpa 2.9.43+13 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Perilaku tema/warna
+   2.9.43 tidak berubah; tampilan non-hari-raya persis seperti
+   sebelumnya. Tidak ada perubahan perilaku sync/hapus/fitur lain.

@@ -79,6 +79,12 @@ class MoreScreen extends StatelessWidget {
               // aplikasi (aksen efektif), bukan hanya kartu saldo.
               _BalanceCardThemePicker(state: state),
               const SizedBox(height: 8),
+              // Efek animasi hari raya (2.9.44): salju/petasan/
+              // lampion/dll di atas seluruh aplikasi saat tema hari
+              // raya aktif. Default menyala, tersimpan permanen;
+              // mematikan menghentikan animasi seketika.
+              _HolidayEffectsToggle(state: state),
+              const SizedBox(height: 8),
               SettingsItem(
                 icon: Icons.bug_report_rounded,
                 iconColor: AppColors.danger,
@@ -457,6 +463,67 @@ class _AccentPicker extends StatelessWidget {
   }
 }
 
+/// Sakelar efek animasi hari raya (2.9.44), tepat di bawah pemilih
+/// tema kartu saldo. Pola sama seperti Mode Gelap: ketuk baris atau
+/// sakelarnya untuk menyalakan/mematikan; pilihan tersimpan
+/// permanen dan animasi berhenti seketika saat dimatikan.
+class _HolidayEffectsToggle extends StatelessWidget {
+  final AppState state;
+
+  const _HolidayEffectsToggle({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: softSurface(context),
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: () =>
+            state.setHolidayEffectsEnabled(!state.holidayEffectsEnabled),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+          child: Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 20,
+                color: state.effectiveAccentColor,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      state.t('holiday_effects'),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      state.t('holiday_effects_hint'),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.color?.withValues(alpha: 0.75),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: state.holidayEffectsEnabled,
+                activeThumbColor: state.effectiveAccentColor,
+                onChanged: (value) => state.setHolidayEffectsEnabled(value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Pemilih tema kartu saldo utama (2.9.41): pratinjau mini tiap tema
 /// digambar dengan permukaan yang sama persis seperti kartu asli
 /// (BalanceCardSurface + aksen pilihan user — pratinjau tema aksen
@@ -680,7 +747,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.43 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.44 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -689,7 +756,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.43 (Terbaru)',
+        'Version 2.9.44 (Terbaru)',
+        [
+          'Efek animasi per hari raya di atas seluruh aplikasi: Natal salju jatuh, Tahun Baru petasan meledak, Imlek lampion melayang, Idul Fitri bintang berkelip dan ketupat melayang, Kemerdekaan konfeti merah-putih berjatuhan.',
+          'Efek berjalan saat tema hari raya aktif — dipilih manual di Tema Kartu Saldo, atau lewat Otomatis saat hari raya sedang musim. Efeknya tidak mengganggu sentuhan dan berhenti sendiri saat aplikasi di latar.',
+          'Tidak suka efeknya? Matikan lewat sakelar baru "Efek Hari Raya" di Lainnya, tepat di bawah Tema Kartu Saldo. Pilihanmu tersimpan; tema dan warna aplikasi tidak berubah.',
+        ],
+      ),
+      (
+        'Version 2.9.43',
         [
           'Tema hari raya kini mengubah SELURUH tampilan aplikasi, bukan hanya kartu Main balance: kartu Pemasukan, Pengeluaran, Tagihan, dan Piutang, tombol dan navigasi, chip, grafik, sampai nuansa latar layar — semuanya mengikuti warna khas hari raya yang dipilih (Natal hijau, Imlek merah, Idul Fitri hijau zamrud, Tahun Baru ungu, Kemerdekaan merah bendera).',
           'Berlaku juga untuk pilihan Otomatis saat hari raya sedang musim. Di luar musim, atau bila kamu memilih tema biasa (Polos sampai Mesh Warna), tampilan kembali persis seperti sebelumnya mengikuti Warna Kartu pilihanmu.',

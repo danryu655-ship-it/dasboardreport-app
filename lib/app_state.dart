@@ -60,6 +60,14 @@ class AppState extends ChangeNotifier {
   /// Otomatis yang sedang musim (2.9.43).
   bool get isHolidayThemeActive => effectiveCardTheme.isHoliday;
 
+  /// Toggle efek animasi hari raya (2.9.44) — default menyala,
+  /// tersimpan permanen. Mematikan menghentikan overlay seketika.
+  bool holidayEffectsEnabled = true;
+
+  /// Overlay efek tampil hanya bila toggle menyala DAN tema hari
+  /// raya sedang efektif; di luar itu tidak ada ticker berjalan.
+  bool get showHolidayEffects => holidayEffectsEnabled && isHolidayThemeActive;
+
   /// Aksen efektif (2.9.43): bila tema hari raya aktif, seluruh
   /// aplikasi memakai warna aksen khas hari raya itu; selain itu
   /// (termasuk Otomatis di luar musim) aksen pilihan user seperti
@@ -108,6 +116,7 @@ class AppState extends ChangeNotifier {
     balanceCardTheme = BalanceCardTheme.parse(
       await PrefsHelper.getBalanceCardTheme(),
     );
+    holidayEffectsEnabled = await PrefsHelper.getHolidayEffectsEnabled();
     profiles = await DatabaseHelper.instance.getProfiles();
     activeProfile = await PrefsHelper.getActiveProfile();
     if (activeProfile != null && !profiles.contains(activeProfile)) {
@@ -387,6 +396,14 @@ class AppState extends ChangeNotifier {
   Future<void> setBalanceCardTheme(BalanceCardTheme theme) async {
     balanceCardTheme = theme;
     await PrefsHelper.setBalanceCardTheme(theme.storageKey);
+    notifyListeners();
+  }
+
+  /// Nyalakan/matikan efek animasi hari raya (2.9.44): langsung
+  /// terlihat (notifyListeners) dan tersimpan permanen.
+  Future<void> setHolidayEffectsEnabled(bool enabled) async {
+    holidayEffectsEnabled = enabled;
+    await PrefsHelper.setHolidayEffectsEnabled(enabled);
     notifyListeners();
   }
 
