@@ -480,3 +480,42 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama). Tidak ada perubahan
    perilaku sync/hapus/fitur lain.
+
+## 2.9.43 (17 Des 2026 — tema hari raya mewarnai seluruh aplikasi)
+
+1. **Aksen efektif.** Permintaan user 17 Des 14:57 WIB setelah
+   memilih tema Natal: tema hari raya yang aktif mengubah SELURUH
+   tampilan, bukan hanya kartu Main balance. `AppState` kini punya
+   `effectiveCardTheme`, `isHolidayThemeActive`, dan
+   `effectiveAccentColor` — bila tema efektif (manual, atau Otomatis
+   yang sedang musim) adalah hari raya, aksen aplikasi = warna khas
+   hari raya itu dari `holidayAccentColor` di `lib/card_theme.dart`
+   (Natal `#159947`, Imlek `#D7263D`, Idul Fitri `#0D9488`, Tahun
+   Baru `#7C3AED`, Kemerdekaan `#E62E2E`; kontras >= 3,2 terhadap
+   putih dan latar gelap, dites). Di luar itu aksen efektif = Warna
+   Kartu pilihan user persis seperti sebelumnya.
+2. **Yang ikut berubah:** kartu ringkasan Beranda (warna saja, tetap
+   tanpa pola), logo + ikon profil Beranda, seed tema Material,
+   tint latar halus di semua layar (sangat muda di terang, gelap
+   bertint di gelap; hanya saat hari raya aktif), pil tab terpilih +
+   FAB tengah navigasi, ikon Mode Gelap/palet/tema + switch di
+   Lainnya, pratinjau bilah kartu ringkasan, kartu + ikon Ringkasan
+   Bulanan di Laporan, warna pemasukan grafik Ringkasan Bulanan,
+   splash + indikator loading. Elemen yang historisnya ungu tetap
+   (tombol utama, FAB Tagihan/Utang, tombol bayar, chip Wallet,
+   tanggal terpilih Kalender, garis grafik Wallet, tombol impor,
+   dialog konfirmasi) ikut berubah HANYA saat hari raya aktif lewat
+   `themedPurple` — tampilan non-hari-raya persis 2.9.42. Yang
+   sengaja tetap warna user: lingkaran pilihan + centang Warna Kartu
+   dan pratinjau mini tema aksen (Polos s.d. Mesh); ikon dekoratif
+   beraneka warna di daftar Lainnya juga tetap.
+3. **Petunjuk di Warna Kartu.** Saat tema hari raya aktif, seksi
+   Warna Kartu menampilkan keterangan bahwa warna aplikasi sedang
+   mengikuti tema dan pilihan Warna Kartu tetap tersimpan — berlaku
+   lagi begitu tema non-hari-raya dipilih. Format persistensi tidak
+   berubah (tidak ada key baru); pilihan lama tetap terbaca.
+4. **Versi:** `2.9.43+13` (versionName 2.9.43, versionCode 13 — naik
+   dari 12, menimpa 2.9.42+12 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada perubahan
+   perilaku sync/hapus/fitur lain.

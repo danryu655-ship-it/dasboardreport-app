@@ -100,6 +100,10 @@ class AppStrings {
       'card_theme_automatic': 'Otomatis',
       'card_theme_automatic_hint':
           'Otomatis mengikuti hari raya yang sedang musim',
+      'accent_overridden_by_holiday':
+          'Tema hari raya sedang aktif, jadi warna seluruh aplikasi '
+          'mengikuti tema. Pilihan Warna Kartu tetap tersimpan dan '
+          'berlaku lagi begitu tema non-hari-raya dipilih.',
       'settings_activity_log': 'Log Aktivitas',
       'settings_pin': 'Pengaturan PIN',
       'settings_profile': 'Manajemen Profil',
@@ -467,8 +471,11 @@ class AppStrings {
       'card_theme_new_year': 'New Year',
       'card_theme_independence': 'Independence Day',
       'card_theme_automatic': 'Automatic',
-      'card_theme_automatic_hint':
-          'Automatic follows the holiday in season',
+      'card_theme_automatic_hint': 'Automatic follows the holiday in season',
+      'accent_overridden_by_holiday':
+          'A holiday theme is active, so the whole app follows its '
+          'colors. Your Card Color choice is still saved and applies '
+          'again once a non-holiday theme is selected.',
       'settings_activity_log': 'Activity Log',
       'settings_pin': 'PIN Security',
       'settings_profile': 'Profile Management',

@@ -10,10 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tema kartu saldo (2.9.41 + hari raya/Otomatis 2.9.42):
-/// parsing/persistensi pilihan, fallback nilai rusak ke Polos,
-/// gradasi turunan aksen + palet hari raya, resolusi tanggal mode
-/// Otomatis, dan pratinjau pemilih di Lainnya bisa diketuk.
+/// Tema kartu saldo (2.9.41 + hari raya/Otomatis 2.9.42 + aksen
+/// efektif seluruh aplikasi 2.9.43): parsing/persistensi pilihan,
+/// fallback nilai rusak ke Polos, gradasi turunan aksen + palet
+/// hari raya, resolusi tanggal mode Otomatis, resolusi aksen
+/// efektif, dan pratinjau pemilih di Lainnya bisa diketuk.
 
 double _linearize(double s) =>
     s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
@@ -249,6 +250,148 @@ void main() {
     });
   });
 
+  group('aksen efektif seluruh aplikasi (2.9.43)', () {
+    const holidays = [
+      BalanceCardTheme.christmas,
+      BalanceCardTheme.lunarNewYear,
+      BalanceCardTheme.eid,
+      BalanceCardTheme.newYear,
+      BalanceCardTheme.independence,
+    ];
+
+    test('hanya lima hari raya yang isHoliday + punya aksen khas', () {
+      for (final theme in BalanceCardTheme.values) {
+        expect(theme.isHoliday, holidays.contains(theme), reason: '$theme');
+        expect(
+          holidayAccentColor(theme) != null,
+          holidays.contains(theme),
+          reason: '$theme',
+        );
+      }
+    });
+
+    test('aksen hari raya berbeda-beda dan kontras aman terang/gelap', () {
+      final colors = holidays.map(holidayAccentColor).toSet();
+      expect(colors.length, holidays.length);
+      for (final theme in holidays) {
+        final accent = holidayAccentColor(theme)!;
+        // Cukup terbaca sebagai tombol/teks aksen di latar putih
+        // maupun latar gelap aplikasi.
+        expect(
+          _contrast(accent, Colors.white),
+          greaterThanOrEqualTo(3.2),
+          reason: '$theme vs putih',
+        );
+        expect(
+          _contrast(accent, AppColors.darkBg),
+          greaterThanOrEqualTo(3.2),
+          reason: '$theme vs gelap',
+        );
+      }
+    });
+
+    test('hari raya manual: aksen efektif warna hari raya itu', () {
+      for (final theme in holidays) {
+        final state = AppState()
+          ..accentIndex =
+              1 // Biru pilihan user
+          ..balanceCardTheme = theme;
+        expect(state.isHolidayThemeActive, isTrue, reason: '$theme');
+        expect(state.effectiveAccentColor, holidayAccentColor(theme));
+        expect(state.effectiveAccentColor, isNot(AppColors.blue));
+        // Elemen ungu-tetap ikut warna hari raya.
+        expect(state.themedPurple, holidayAccentColor(theme));
+        // Pilihan Warna Kartu user tidak berubah/hilang.
+        expect(state.accentColor, AppColors.blue);
+      }
+    });
+
+    test('tema aksen mempertahankan Warna Kartu user persis', () {
+      for (final theme in BalanceCardTheme.accentThemes) {
+        final state = AppState()
+          ..accentIndex =
+              3 // Oranye pilihan user
+          ..balanceCardTheme = theme;
+        expect(state.isHolidayThemeActive, isFalse, reason: '$theme');
+        expect(state.effectiveAccentColor, AppColors.orange);
+        // Elemen ungu-tetap tetap ungu seperti 2.9.42.
+        expect(state.themedPurple, AppColors.purple);
+      }
+    });
+
+    test('Otomatis di dalam musim memakai aksen hari raya', () {
+      Color at(DateTime date) => effectiveAccentColorFor(
+        selected: BalanceCardTheme.automatic,
+        userAccent: AppColors.blue,
+        now: date,
+      );
+      expect(
+        at(DateTime(2026, 12, 17)),
+        holidayAccentColor(BalanceCardTheme.christmas),
+      );
+      expect(
+        at(DateTime(2026, 12, 31)),
+        holidayAccentColor(BalanceCardTheme.newYear),
+      );
+      expect(
+        at(DateTime(2027, 2, 6)),
+        holidayAccentColor(BalanceCardTheme.lunarNewYear),
+      );
+      expect(
+        at(DateTime(2027, 3, 10)),
+        holidayAccentColor(BalanceCardTheme.eid),
+      );
+      expect(
+        at(DateTime(2026, 8, 17)),
+        holidayAccentColor(BalanceCardTheme.independence),
+      );
+    });
+
+    test('Otomatis di luar musim kembali ke Warna Kartu user', () {
+      for (final date in [
+        DateTime(2026, 6, 15),
+        DateTime(2026, 1, 10),
+        DateTime(2026, 10, 5),
+      ]) {
+        expect(
+          effectiveAccentColorFor(
+            selected: BalanceCardTheme.automatic,
+            userAccent: AppColors.blue,
+            now: date,
+          ),
+          AppColors.blue,
+          reason: '$date',
+        );
+      }
+    });
+
+    test('tint latar hanya saat diminta, selain itu persis lama', () {
+      final natal = holidayAccentColor(BalanceCardTheme.christmas)!;
+      // Tanpa tint: latar sama persis dengan 2.9.42.
+      expect(scaffoldBackgroundFor(isDark: false, accent: natal), Colors.white);
+      expect(
+        scaffoldBackgroundFor(isDark: true, accent: natal),
+        AppColors.darkBg,
+      );
+      // Dengan tint: latar bergeser halus ke arah aksen hari raya,
+      // tetap sangat muda di terang dan tetap gelap di gelap.
+      final tinted = scaffoldBackgroundFor(
+        isDark: false,
+        accent: natal,
+        tintBackground: true,
+      );
+      expect(tinted, isNot(Colors.white));
+      expect(_contrast(tinted, Colors.black), greaterThan(10));
+      final tintedDark = scaffoldBackgroundFor(
+        isDark: true,
+        accent: natal,
+        tintBackground: true,
+      );
+      expect(tintedDark, isNot(AppColors.darkBg));
+      expect(_contrast(tintedDark, Colors.white), greaterThan(10));
+    });
+  });
+
   group('widget tema kartu saldo', () {
     testWidgets('semua tema ter-render sebagai permukaan kartu', (
       tester,
@@ -334,6 +477,32 @@ void main() {
         BalanceCardTheme.parse(await PrefsHelper.getBalanceCardTheme()),
         BalanceCardTheme.automatic,
       );
+    });
+
+    testWidgets('petunjuk Warna Kartu hanya saat hari raya aktif', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final state = AppState()..balanceCardTheme = BalanceCardTheme.christmas;
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: const MaterialApp(home: MoreScreen()),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.textContaining('Tema hari raya sedang aktif'),
+        findsOneWidget,
+      );
+      // Ganti ke tema biasa: petunjuk hilang, aksen user berlaku lagi.
+      await state.setBalanceCardTheme(BalanceCardTheme.plain);
+      await tester.pump();
+      expect(find.textContaining('Tema hari raya sedang aktif'), findsNothing);
+      expect(state.effectiveAccentColor, state.accentColor);
     });
   });
 }

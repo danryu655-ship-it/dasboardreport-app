@@ -259,8 +259,10 @@ class DashboardScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final recent = state.recentTransactions;
     // Kartu Ringkasan memakai gradasi aksen (2.9.36) — bukan lagi
-    // ungu/biru/hijau/oranye tetap.
-    final cardColors = summaryCardColors(state.accentColor);
+    // ungu/biru/hijau/oranye tetap. Sejak 2.9.43 aksennya aksen
+    // efektif: tema hari raya aktif ikut mewarnai kartu ringkasan
+    // (tanpa pola, hanya warna).
+    final cardColors = summaryCardColors(state.effectiveAccentColor);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -281,7 +283,7 @@ class DashboardScreen extends StatelessWidget {
                         height: 42,
                         decoration: BoxDecoration(
                           // Logo ikut warna aksen (2.9.36).
-                          color: state.accentColor,
+                          color: state.effectiveAccentColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         clipBehavior: Clip.antiAlias,
@@ -330,7 +332,7 @@ class DashboardScreen extends StatelessWidget {
                                   Icon(
                                     Icons.person_rounded,
                                     size: 13,
-                                    color: state.accentColor,
+                                    color: state.effectiveAccentColor,
                                   ),
                                   const SizedBox(width: 4),
                                   ConstrainedBox(
@@ -398,8 +400,12 @@ class DashboardScreen extends StatelessWidget {
               // ---------- Saldo utama: kartu gradasi aksen (2.9.36) +
               // tema visual pilihan user (2.9.41, default Polos = lama;
               // 2.9.42 tema hari raya + Otomatis mengikuti tanggal).
-              // Hanya kartu ini yang bertema; kartu ringkasan di bawah
-              // tidak berubah.
+              // Pola hanya di kartu ini; sejak 2.9.43 tema hari raya
+              // aktif juga mewarnai seluruh aplikasi lewat aksen
+              // efektif (kartu ringkasan ikut warnanya, tanpa pola).
+              // Permukaan kartu tetap menerima aksen pilihan user:
+              // tema aksen menurunkannya dari sana, tema hari raya
+              // mengabaikannya dan memakai palet sendiri.
               SizedBox(
                 width: double.infinity,
                 child: BalanceCardSurface(

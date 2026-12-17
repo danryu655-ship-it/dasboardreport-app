@@ -122,7 +122,7 @@ class DebtsScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showDebtForm(context, state),
-        backgroundColor: AppColors.purple,
+        backgroundColor: state.themedPurple,
         icon: const Icon(Icons.add_rounded, color: AppColors.white),
         label: Text(
           state.t('debt_add'),
@@ -373,231 +373,235 @@ class DebtsScreen extends StatelessWidget {
                     state.t('debt_add'),
                     style: Theme.of(ctx).textTheme.titleLarge,
                   ),
-                const SizedBox(height: 16),
-                // Jenis.
-                Container(
-                  decoration: BoxDecoration(
-                    color: softSurface(ctx),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      for (final j in ['piutang', 'utang'])
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => setSheet(() => jenis = j),
-                            borderRadius: BorderRadius.circular(14),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: jenis == j
-                                    ? AppColors.white
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(14),
-                                boxShadow: jenis == j ? AppShadows.soft : null,
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                j == 'piutang'
-                                    ? state.t('debt_piutang')
-                                    : state.t('debt_utang'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
+                  const SizedBox(height: 16),
+                  // Jenis.
+                  Container(
+                    decoration: BoxDecoration(
+                      color: softSurface(ctx),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final j in ['piutang', 'utang'])
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setSheet(() => jenis = j),
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
                                   color: jenis == j
-                                      ? AppColors.black
-                                      : AppColors.muted,
+                                      ? AppColors.white
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(14),
+                                  boxShadow: jenis == j
+                                      ? AppShadows.soft
+                                      : null,
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  j == 'piutang'
+                                      ? state.t('debt_piutang')
+                                      : state.t('debt_utang'),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: jenis == j
+                                        ? AppColors.black
+                                        : AppColors.muted,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: partnerCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: state.t('debt_partner'),
+                      hintText: state.t('debt_partner_hint'),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: amountCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: state.t('amount_label'),
+                      prefixText: 'Rp ',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        initialDate: tanggal,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) setSheet(() => tanggal = picked);
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_month_rounded,
+                            size: 20,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            DateFormat('d MMMM yyyy', 'id_ID').format(tanggal),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: noteCtrl,
+                    decoration: InputDecoration(
+                      labelText: state.t('description'),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Tipe tempo.
+                  DropdownButtonFormField<String>(
+                    initialValue: tipeTempo,
+                    decoration: InputDecoration(
+                      labelText: state.t('debt_tempo'),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'tanpa_tempo',
+                        child: Text(state.t('debt_no_tempo')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'cicilan',
+                        child: Text(state.t('debt_installment')),
+                      ),
                     ],
+                    onChanged: (v) => setSheet(() => tipeTempo = v!),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: partnerCtrl,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: state.t('debt_partner'),
-                    hintText: state.t('debt_partner_hint'),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: amountCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: state.t('amount_label'),
-                    prefixText: 'Rp ',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                InkWell(
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: ctx,
-                      initialDate: tanggal,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) setSheet(() => tanggal = picked);
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
+                  if (tipeTempo == 'cicilan') ...[
+                    const SizedBox(height: 12),
+                    Row(
                       children: [
-                        const Icon(
-                          Icons.calendar_month_rounded,
-                          size: 20,
-                          color: AppColors.muted,
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            initialValue: tenor,
+                            decoration: InputDecoration(
+                              labelText: state.t('total_tenor'),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            items: List.generate(
+                              12,
+                              (i) => DropdownMenuItem(
+                                value: i + 1,
+                                child: Text('${i + 1}'),
+                              ),
+                            ),
+                            onChanged: (v) => setSheet(() {
+                              tenor = v!;
+                              if (cicilanKe > tenor) cicilanKe = tenor;
+                            }),
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                        Text(
-                          DateFormat('d MMMM yyyy', 'id_ID').format(tanggal),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: DropdownButtonFormField<int>(
+                            initialValue: cicilanKe,
+                            decoration: InputDecoration(
+                              labelText: state.t('debt_cicilan_ke'),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            items: List.generate(
+                              tenor,
+                              (i) => DropdownMenuItem(
+                                value: i + 1,
+                                child: Text('${i + 1}'),
+                              ),
+                            ),
+                            onChanged: (v) => setSheet(() => cicilanKe = v!),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: noteCtrl,
-                  decoration: InputDecoration(
-                    labelText: state.t('description'),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                // Tipe tempo.
-                DropdownButtonFormField<String>(
-                  initialValue: tipeTempo,
-                  decoration: InputDecoration(
-                    labelText: state.t('debt_tempo'),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'tanpa_tempo',
-                      child: Text(state.t('debt_no_tempo')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'cicilan',
-                      child: Text(state.t('debt_installment')),
-                    ),
                   ],
-                  onChanged: (v) => setSheet(() => tipeTempo = v!),
-                ),
-                if (tipeTempo == 'cicilan') ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          initialValue: tenor,
-                          decoration: InputDecoration(
-                            labelText: state.t('total_tenor'),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          items: List.generate(
-                            12,
-                            (i) => DropdownMenuItem(
-                              value: i + 1,
-                              child: Text('${i + 1}'),
-                            ),
-                          ),
-                          onChanged: (v) => setSheet(() {
-                            tenor = v!;
-                            if (cicilanKe > tenor) cicilanKe = tenor;
-                          }),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    label: state.t('save'),
+                    onPressed: () async {
+                      final partner = partnerCtrl.text.trim();
+                      final amount = parseNominal(amountCtrl.text);
+                      if (partner.isEmpty || amount <= 0) {
+                        showAppSnack(
+                          ctx,
+                          state.t('required_field'),
+                          isError: true,
+                        );
+                        return;
+                      }
+                      await state.addDebt(
+                        Debt(
+                          id: DateTime.now().millisecondsSinceEpoch,
+                          profile: state.activeProfile ?? '',
+                          creatorName: state.activeProfile ?? '',
+                          partnerName: partner,
+                          jenis: jenis,
+                          tipeTempo: tipeTempo,
+                          tenorBulan: tipeTempo == 'cicilan' ? tenor : null,
+                          cicilanKe: tipeTempo == 'cicilan' ? cicilanKe : null,
+                          tanggal: toIsoDate(tanggal),
+                          nominal: amount,
+                          keterangan: noteCtrl.text.trim(),
+                          status: 'belum',
+                          syncCode: '',
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<int>(
-                          initialValue: cicilanKe,
-                          decoration: InputDecoration(
-                            labelText: state.t('debt_cicilan_ke'),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          items: List.generate(
-                            tenor,
-                            (i) => DropdownMenuItem(
-                              value: i + 1,
-                              child: Text('${i + 1}'),
-                            ),
-                          ),
-                          onChanged: (v) => setSheet(() => cicilanKe = v!),
-                        ),
-                      ),
-                    ],
+                      );
+                      if (ctx.mounted) Navigator.of(ctx).pop();
+                    },
                   ),
                 ],
-                const SizedBox(height: 16),
-                AppButton(
-                  label: state.t('save'),
-                  onPressed: () async {
-                    final partner = partnerCtrl.text.trim();
-                    final amount = parseNominal(amountCtrl.text);
-                    if (partner.isEmpty || amount <= 0) {
-                      showAppSnack(
-                        ctx,
-                        state.t('required_field'),
-                        isError: true,
-                      );
-                      return;
-                    }
-                    await state.addDebt(
-                      Debt(
-                        id: DateTime.now().millisecondsSinceEpoch,
-                        profile: state.activeProfile ?? '',
-                        creatorName: state.activeProfile ?? '',
-                        partnerName: partner,
-                        jenis: jenis,
-                        tipeTempo: tipeTempo,
-                        tenorBulan: tipeTempo == 'cicilan' ? tenor : null,
-                        cicilanKe: tipeTempo == 'cicilan' ? cicilanKe : null,
-                        tanggal: toIsoDate(tanggal),
-                        nominal: amount,
-                        keterangan: noteCtrl.text.trim(),
-                        status: 'belum',
-                        syncCode: '',
-                      ),
-                    );
-                    if (ctx.mounted) Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

@@ -53,8 +53,7 @@ class AppAccent {
     return value.clamp(0, options.length - 1);
   }
 
-  static Color colorForIndex(int index) =>
-      options[parseIndex(index)].color;
+  static Color colorForIndex(int index) => options[parseIndex(index)].color;
 }
 
 /// Warna kartu mengikuti aksen (2.9.36 — laporan user 2 Des 2026:
@@ -170,34 +169,56 @@ BoxDecoration cardDecorationFor(
   return BoxDecoration(
     color: dark ? AppColors.darkCard : AppColors.white,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(
-      color: dark ? AppColors.darkBorder : AppColors.border,
-    ),
+    border: Border.all(color: dark ? AppColors.darkBorder : AppColors.border),
     boxShadow: dark ? null : AppShadows.soft,
   );
 }
 
-/// Tema aplikasi. [isDark] = mode gelap (2.9.34), [accent] = warna aksen
-/// pilihan user (seed color + folder card). Default: terang + ungu.
+/// Warna latar scaffold/app bar. Tanpa [tintBackground] sama persis
+/// dengan 2.9.42 (putih / [AppColors.darkBg]). Dengan tint (2.9.43,
+/// tema hari raya aktif): tint halus turunan [accent] — sangat muda
+/// di mode terang, gelap bertint di mode gelap — supaya perubahan
+/// terasa di seluruh layar tanpa mengorbankan keterbacaan teks.
+/// Kartu tetap putih/abu gelap di atasnya.
+Color scaffoldBackgroundFor({
+  required bool isDark,
+  required Color accent,
+  bool tintBackground = false,
+}) {
+  final base = isDark ? AppColors.darkBg : AppColors.white;
+  if (!tintBackground) return base;
+  return Color.alphaBlend(accent.withValues(alpha: isDark ? 0.10 : 0.07), base);
+}
+
+/// Tema aplikasi. [isDark] = mode gelap (2.9.34), [accent] = aksen
+/// efektif (seed color + folder card; sejak 2.9.43 bisa warna khas
+/// hari raya). [tintBackground] = beri tint latar halus turunan
+/// [accent] (2.9.43, hanya saat tema hari raya aktif — di luar itu
+/// latar persis seperti sebelumnya). Default: terang + ungu.
 ThemeData buildAppTheme({
   bool isDark = false,
   Color accent = AppColors.purple,
+  bool tintBackground = false,
 }) {
   final titleColor = isDark ? AppColors.white : AppColors.black;
   final mutedColor = isDark ? AppColors.darkMuted : AppColors.muted;
   final border = isDark ? AppColors.darkBorder : AppColors.border;
+  final scaffoldBg = scaffoldBackgroundFor(
+    isDark: isDark,
+    accent: accent,
+    tintBackground: tintBackground,
+  );
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: accent,
       brightness: isDark ? Brightness.dark : Brightness.light,
     ),
-    scaffoldBackgroundColor:
-        isDark ? AppColors.darkBg : AppColors.white,
+    scaffoldBackgroundColor: scaffoldBg,
     cardColor: isDark ? AppColors.darkCard : AppColors.white,
     dividerColor: border,
     appBarTheme: AppBarTheme(
-      backgroundColor: isDark ? AppColors.darkBg : AppColors.white,
+      backgroundColor: scaffoldBg,
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: titleColor,

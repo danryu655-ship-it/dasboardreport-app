@@ -287,8 +287,8 @@ class _ImportScreenState extends State<ImportScreen> {
                   icon: const Icon(Icons.upload_file_rounded, size: 18),
                   label: Text(state.t('import_pick_file')),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.purple,
-                    side: const BorderSide(color: AppColors.purple),
+                    foregroundColor: state.themedPurple,
+                    side: BorderSide(color: state.themedPurple),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -398,21 +398,23 @@ class _ImportScreenState extends State<ImportScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            ..._invalid.take(10).map(
-              (e) => Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  state.t('import_row_error', {
-                    'n': '${e.rowNumber}',
-                    'msg': e.message,
-                  }),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.danger,
+            ..._invalid
+                .take(10)
+                .map(
+                  (e) => Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      state.t('import_row_error', {
+                        'n': '${e.rowNumber}',
+                        'msg': e.message,
+                      }),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.danger,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
             if (_invalid.length > 10)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

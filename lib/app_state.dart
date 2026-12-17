@@ -51,6 +51,33 @@ class AppState extends ChangeNotifier {
   /// Default Polos = tampilan lama persis.
   BalanceCardTheme balanceCardTheme = BalanceCardTheme.plain;
 
+  /// Tema kartu yang benar-benar tampil: pilihan manual menang,
+  /// Otomatis mengikuti tanggal hari ini (2.9.42).
+  BalanceCardTheme get effectiveCardTheme =>
+      effectiveBalanceCardTheme(balanceCardTheme);
+
+  /// Apakah tema hari raya sedang aktif — dipilih manual, atau
+  /// Otomatis yang sedang musim (2.9.43).
+  bool get isHolidayThemeActive => effectiveCardTheme.isHoliday;
+
+  /// Aksen efektif (2.9.43): bila tema hari raya aktif, seluruh
+  /// aplikasi memakai warna aksen khas hari raya itu; selain itu
+  /// (termasuk Otomatis di luar musim) aksen pilihan user seperti
+  /// sebelumnya. Pilihan Warna Kartu user tetap tersimpan dan
+  /// berlaku lagi begitu tema non-hari-raya dipilih.
+  Color get effectiveAccentColor => effectiveAccentColorFor(
+    selected: balanceCardTheme,
+    userAccent: accentColor,
+  );
+
+  /// Warna elemen yang historisnya ungu tetap (FAB, tombol utama,
+  /// chip/tanggal terpilih, garis grafik Wallet — tidak pernah
+  /// mengikuti Warna Kartu user). Supaya tampilan non-hari-raya
+  /// persis seperti 2.9.42, elemen itu hanya berubah warna saat
+  /// tema hari raya aktif.
+  Color get themedPurple =>
+      isHolidayThemeActive ? effectiveAccentColor : AppColors.purple;
+
   /// Mode privasi (sesi saja, seperti variabel JS web — tidak disimpan).
   bool isPrivacyMode = false;
 

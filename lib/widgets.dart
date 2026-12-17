@@ -36,6 +36,9 @@ Future<bool?> showAppConfirm(
   required String confirmLabel,
   bool isDestructive = false,
 }) {
+  // Warna tombol konfirmasi ikut tema hari raya aktif (2.9.43);
+  // di luar itu ungu tetap seperti sebelumnya.
+  final confirmColor = context.read<AppState>().themedPurple;
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -52,7 +55,7 @@ Future<bool?> showAppConfirm(
           child: Text(
             confirmLabel,
             style: TextStyle(
-              color: isDestructive ? AppColors.danger : AppColors.purple,
+              color: isDestructive ? AppColors.danger : confirmColor,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -62,7 +65,8 @@ Future<bool?> showAppConfirm(
   );
 }
 
-/// Tombol utama aplikasi — cerminan .btn-primary web (ungu, radius 14).
+/// Tombol utama aplikasi — cerminan .btn-primary web (ungu, radius 14;
+/// sejak 2.9.43 ikut warna tema hari raya bila sedang aktif).
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -81,7 +85,7 @@ class AppButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.purple,
+          backgroundColor: context.watch<AppState>().themedPurple,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -446,9 +450,7 @@ class CircleIconButton extends StatelessWidget {
       children: [
         Material(
           color: cardSurface(context),
-          shape: CircleBorder(
-            side: BorderSide(color: borderColorOf(context)),
-          ),
+          shape: CircleBorder(side: BorderSide(color: borderColorOf(context))),
           child: InkWell(
             onTap: onTap,
             customBorder: const CircleBorder(),

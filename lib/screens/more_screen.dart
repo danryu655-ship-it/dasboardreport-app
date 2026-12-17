@@ -39,10 +39,10 @@ class MoreScreen extends StatelessWidget {
                 label: state.t('settings_language'),
                 trailing: Text(
                   state.lang.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.purple,
+                    color: state.themedPurple,
                   ),
                 ),
                 onTap: () => state.toggleLang(),
@@ -55,11 +55,11 @@ class MoreScreen extends StatelessWidget {
                 icon: state.isDark
                     ? Icons.dark_mode_rounded
                     : Icons.light_mode_rounded,
-                iconColor: state.accentColor,
+                iconColor: state.effectiveAccentColor,
                 label: state.t('theme_mode'),
                 trailing: Switch(
                   value: state.isDark,
-                  activeThumbColor: state.accentColor,
+                  activeThumbColor: state.effectiveAccentColor,
                   onChanged: (_) => state.toggleTheme(),
                 ),
                 onTap: () => state.toggleTheme(),
@@ -72,9 +72,11 @@ class MoreScreen extends StatelessWidget {
               const SizedBox(height: 8),
               // Tema kartu saldo utama (2.9.41): enam tema visual
               // turunan warna aksen, pratinjau mini bisa diketuk,
-              // tersimpan permanen. Hanya kartu Main balance.
+              // tersimpan permanen.
               // 2.9.42: + lima tema hari raya berpalet sendiri dan
               // pilihan Otomatis mengikuti tanggal.
+              // 2.9.43: tema hari raya aktif mewarnai seluruh
+              // aplikasi (aksen efektif), bukan hanya kartu saldo.
               _BalanceCardThemePicker(state: state),
               const SizedBox(height: 8),
               SettingsItem(
@@ -342,8 +344,12 @@ class _AccentPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     // Preview langsung (2.9.36): empat bilah mini di bawah pilihan warna
     // menunjukkan warna kartu Ringkasan Beranda untuk aksen yang aktif —
-    // begitu warna diketuk, bilah ini ikut berubah.
-    final previewColors = summaryCardColors(state.accentColor);
+    // begitu warna diketuk, bilah ini ikut berubah. Sejak 2.9.43
+    // bilahnya memakai aksen EFEKTIF (warna yang benar-benar tampil):
+    // saat tema hari raya aktif, bilah menunjukkan warna hari raya dan
+    // ada petunjuk di bawahnya; lingkaran pilihan + centang tetap
+    // warna pilihan user sendiri.
+    final previewColors = summaryCardColors(state.effectiveAccentColor);
     return Material(
       color: softSurface(context),
       borderRadius: BorderRadius.circular(14),
@@ -353,7 +359,11 @@ class _AccentPicker extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.palette_rounded, size: 20, color: state.accentColor),
+                Icon(
+                  Icons.palette_rounded,
+                  size: 20,
+                  color: state.effectiveAccentColor,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -415,6 +425,31 @@ class _AccentPicker extends StatelessWidget {
                   ),
               ],
             ),
+            // Petunjuk (2.9.43): tema hari raya aktif menimpa Warna
+            // Kartu di seluruh aplikasi — pilihan di atas tetap
+            // tersimpan dan berlaku lagi begitu tema non-hari-raya
+            // dipilih, jadi user tidak bingung kenapa ganti warna
+            // tidak langsung terlihat.
+            if (state.isHolidayThemeActive) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.celebration_rounded,
+                    size: 14,
+                    color: state.effectiveAccentColor,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      state.t('accent_overridden_by_holiday'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -424,7 +459,9 @@ class _AccentPicker extends StatelessWidget {
 
 /// Pemilih tema kartu saldo utama (2.9.41): pratinjau mini tiap tema
 /// digambar dengan permukaan yang sama persis seperti kartu asli
-/// (BalanceCardSurface + aksen aktif), yang terpilih diberi cincin +
+/// (BalanceCardSurface + aksen pilihan user — pratinjau tema aksen
+/// tetap memakai Warna Kartu user walau tema hari raya sedang aktif
+/// mewarnai aplikasi, 2.9.43), yang terpilih diberi cincin +
 /// centang. Ketuk untuk menyimpan; Beranda langsung ikut berubah.
 class _BalanceCardThemePicker extends StatelessWidget {
   final AppState state;
@@ -443,7 +480,11 @@ class _BalanceCardThemePicker extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.style_rounded, size: 20, color: state.accentColor),
+                Icon(
+                  Icons.style_rounded,
+                  size: 20,
+                  color: state.effectiveAccentColor,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -468,8 +509,9 @@ class _BalanceCardThemePicker extends StatelessWidget {
             Text(
               state.t('card_theme_automatic_hint'),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).textTheme.bodySmall?.color
-                    ?.withValues(alpha: 0.75),
+                color: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.color?.withValues(alpha: 0.75),
               ),
             ),
             const SizedBox(height: 10),
@@ -559,7 +601,7 @@ class _BalanceCardThemePicker extends StatelessWidget {
                         child: Icon(
                           Icons.check_rounded,
                           size: 13,
-                          color: state.accentColor,
+                          color: state.effectiveAccentColor,
                         ),
                       ),
                     ),
@@ -638,7 +680,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.41 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.43 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -647,7 +689,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.42 (Terbaru)',
+        'Version 2.9.43 (Terbaru)',
+        [
+          'Tema hari raya kini mengubah SELURUH tampilan aplikasi, bukan hanya kartu Main balance: kartu Pemasukan, Pengeluaran, Tagihan, dan Piutang, tombol dan navigasi, chip, grafik, sampai nuansa latar layar — semuanya mengikuti warna khas hari raya yang dipilih (Natal hijau, Imlek merah, Idul Fitri hijau zamrud, Tahun Baru ungu, Kemerdekaan merah bendera).',
+          'Berlaku juga untuk pilihan Otomatis saat hari raya sedang musim. Di luar musim, atau bila kamu memilih tema biasa (Polos sampai Mesh Warna), tampilan kembali persis seperti sebelumnya mengikuti Warna Kartu pilihanmu.',
+          'Pilihan Warna Kartu tidak hilang: selama tema hari raya aktif ada petunjuk di seksi Warna Kartu, dan pilihanmu berlaku lagi begitu tema non-hari-raya dipilih.',
+        ],
+      ),
+      (
+        'Version 2.9.42',
         [
           'Tema hari raya baru untuk kartu Main balance di Lainnya > Tema Kartu Saldo: Natal, Imlek, Idul Fitri, Tahun Baru, dan Kemerdekaan — masing-masing dengan warna khasnya sendiri, tidak mengikuti Warna Kartu.',
           'Pilihan Otomatis: kartu berganti tema sendiri mengikuti hari raya yang sedang musim — Natal sepanjang Desember, Tahun Baru di pergantian tahun, Imlek, Idul Fitri, dan Kemerdekaan di bulan Agustus. Di luar musim hari raya, kartu kembali ke Polos.',
@@ -780,10 +830,10 @@ class UpdateNotesScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           '• ',
                           style: TextStyle(
-                            color: AppColors.purple,
+                            color: state.themedPurple,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

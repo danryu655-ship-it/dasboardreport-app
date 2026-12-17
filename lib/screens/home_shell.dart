@@ -59,8 +59,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         curve: Curves.easeInOut,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
+          // Tab terpilih: putih tembus pandang seperti biasa; saat
+          // tema hari raya aktif (2.9.43) pilnya berwarna aksen
+          // hari raya supaya navigasi ikut berubah.
           color: active
-              ? Colors.white.withValues(alpha: 0.15)
+              ? (state.isHolidayThemeActive
+                    ? state.effectiveAccentColor.withValues(alpha: 0.85)
+                    : Colors.white.withValues(alpha: 0.15))
               : Colors.transparent,
           borderRadius: BorderRadius.circular(18),
         ),
@@ -142,7 +147,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                   state: state,
                 ),
                 Material(
-                  color: AppColors.white,
+                  // FAB tengah: putih seperti biasa; tema hari raya
+                  // aktif membuatnya berwarna aksen hari raya (2.9.43).
+                  color: state.isHolidayThemeActive
+                      ? state.effectiveAccentColor
+                      : AppColors.white,
                   shape: const CircleBorder(),
                   elevation: 4,
                   child: InkWell(
@@ -152,13 +161,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       ),
                     ),
                     customBorder: const CircleBorder(),
-                    child: const SizedBox(
+                    child: SizedBox(
                       width: 48,
                       height: 48,
                       child: Icon(
                         Icons.add_rounded,
                         size: 26,
-                        color: AppColors.black,
+                        color: state.isHolidayThemeActive
+                            ? AppColors.white
+                            : AppColors.black,
                       ),
                     ),
                   ),

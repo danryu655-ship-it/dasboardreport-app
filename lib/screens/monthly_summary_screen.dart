@@ -165,7 +165,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                     // Legenda.
                     Row(
                       children: [
-                        _legendDot(state.accentColor),
+                        _legendDot(state.effectiveAccentColor),
                         const SizedBox(width: 6),
                         Text(
                           state.t('income'),
@@ -189,7 +189,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                           child: CustomPaint(
                             painter: _GroupedBarPainter(
                               months: months,
-                              incomeColor: state.accentColor,
+                              incomeColor: state.effectiveAccentColor,
                               expenseColor: AppColors.danger,
                               baselineColor: borderColorOf(context),
                               selectedBg: softSurface(context),
@@ -309,7 +309,7 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                         children: [
                           _detailRow(
                             context,
-                            dotColor: state.accentColor,
+                            dotColor: state.effectiveAccentColor,
                             label: state.t('income'),
                             value: amount(detail.pemasukan),
                           ),

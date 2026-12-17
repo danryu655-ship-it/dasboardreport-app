@@ -95,8 +95,10 @@ class _WalletScreenState extends State<WalletScreen> {
 
     // Rekap eksklusif Piutang (dihitung dari daftar piutang di atas).
     final piutangBelum = debts.where((d) => !d.isLunas).toList();
-    final piutangBelumTotal =
-        piutangBelum.fold<int>(0, (s, d) => s + d.nominal);
+    final piutangBelumTotal = piutangBelum.fold<int>(
+      0,
+      (s, d) => s + d.nominal,
+    );
 
     // Gabung + urut tanggal desc (cerminan renderSemuaTransaksi di web).
     final merged =
@@ -164,7 +166,7 @@ class _WalletScreenState extends State<WalletScreen> {
                       state.isPrivacyMode
                           ? 'Rp •••'
                           : formatRupiah(state.balance),
-                      AppColors.purple,
+                      state.themedPurple,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -198,7 +200,11 @@ class _WalletScreenState extends State<WalletScreen> {
                       height: 120,
                       width: double.infinity,
                       child: CustomPaint(
-                        painter: _LineChartPainter(daily, daysInMonth),
+                        painter: _LineChartPainter(
+                          daily,
+                          daysInMonth,
+                          state.themedPurple,
+                        ),
                       ),
                     ),
                   ],
@@ -271,7 +277,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         child: ChoiceChip(
                           label: Text(j.$2),
                           selected: _jenis == j.$1,
-                          selectedColor: AppColors.purple,
+                          selectedColor: state.themedPurple,
                           labelStyle: TextStyle(
                             color: _jenis == j.$1
                                 ? AppColors.white
@@ -306,7 +312,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         context,
                         state.t('wallet_piutang_records'),
                         state.isPrivacyMode ? '•••' : '${piutangBelum.length}',
-                        AppColors.purple,
+                        state.themedPurple,
                       ),
                     ),
                   ],
@@ -527,7 +533,11 @@ class _WalletEntry {
 class _LineChartPainter extends CustomPainter {
   final Map<int, int> daily;
   final int daysInMonth;
-  _LineChartPainter(this.daily, this.daysInMonth);
+
+  /// Warna garis: ungu tetap, atau aksen hari raya bila tema hari
+  /// raya aktif (2.9.43).
+  final Color color;
+  _LineChartPainter(this.daily, this.daysInMonth, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -551,7 +561,7 @@ class _LineChartPainter extends CustomPainter {
       points.add(Offset(x, y));
     }
     final linePaint = Paint()
-      ..color = AppColors.purple
+      ..color = color
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
@@ -564,13 +574,10 @@ class _LineChartPainter extends CustomPainter {
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(
-      fillPath,
-      Paint()..color = AppColors.purple.withValues(alpha: 0.12),
-    );
+    canvas.drawPath(fillPath, Paint()..color = color.withValues(alpha: 0.12));
     canvas.drawPath(path, linePaint);
     // Titik di hari yang ada pengeluaran.
-    final dotPaint = Paint()..color = AppColors.purple;
+    final dotPaint = Paint()..color = color;
     for (var day = 1; day <= daysInMonth; day++) {
       if ((daily[day] ?? 0) > 0) {
         canvas.drawCircle(points[day - 1], 3, dotPaint);

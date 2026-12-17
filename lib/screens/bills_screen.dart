@@ -91,7 +91,7 @@ class BillsScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showBillForm(context, state),
-        backgroundColor: AppColors.purple,
+        backgroundColor: state.themedPurple,
         icon: const Icon(Icons.add_rounded, color: AppColors.white),
         label: Text(
           state.t('bills_add'),
@@ -218,7 +218,7 @@ class BillsScreen extends StatelessWidget {
             ElevatedButton(
               onPressed: () => _payBill(context, state, bill),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.purple,
+                backgroundColor: state.themedPurple,
                 foregroundColor: AppColors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -302,115 +302,119 @@ class BillsScreen extends StatelessWidget {
               20 + MediaQuery.of(ctx).viewInsets.bottom,
             ),
             child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                state.t('bills_add'),
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: nameCtrl,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: state.t('bill_name'),
-                  hintText: state.t('bill_name_hint'),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amountCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: state.t('amount_label'),
-                  prefixText: 'Rp ',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              InkWell(
-                onTap: () async {
-                  final picked = await showDatePicker(
-                    context: ctx,
-                    initialDate: due,
-                    firstDate: DateTime(2000),
-                    lastDate: DateTime(2100),
-                  );
-                  if (picked != null) setSheet(() => due = picked);
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.border),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.calendar_month_rounded,
-                        size: 20,
-                        color: AppColors.muted,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        DateFormat('d MMMM yyyy', 'id_ID').format(due),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              AppButton(
-                label: state.t('save'),
-                onPressed: () async {
-                  final name = nameCtrl.text.trim();
-                  final amount = parseNominal(amountCtrl.text);
-                  if (name.isEmpty || amount <= 0) {
-                    showAppSnack(ctx, state.t('required_field'), isError: true);
-                    return;
-                  }
-                  await state.addBill(
-                    Bill(
-                      id: DateTime.now().millisecondsSinceEpoch,
-                      profile: state.activeProfile ?? '',
-                      nama: name,
-                      nominal: amount,
-                      tanggal: toIsoDate(due),
-                      status: 'belum',
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
                     ),
-                  );
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                },
-              ),
-            ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  state.t('bills_add'),
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: nameCtrl,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: state.t('bill_name'),
+                    hintText: state.t('bill_name_hint'),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: state.t('amount_label'),
+                    prefixText: 'Rp ',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: due,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) setSheet(() => due = picked);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.border),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 20,
+                          color: AppColors.muted,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          DateFormat('d MMMM yyyy', 'id_ID').format(due),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                AppButton(
+                  label: state.t('save'),
+                  onPressed: () async {
+                    final name = nameCtrl.text.trim();
+                    final amount = parseNominal(amountCtrl.text);
+                    if (name.isEmpty || amount <= 0) {
+                      showAppSnack(
+                        ctx,
+                        state.t('required_field'),
+                        isError: true,
+                      );
+                      return;
+                    }
+                    await state.addBill(
+                      Bill(
+                        id: DateTime.now().millisecondsSinceEpoch,
+                        profile: state.activeProfile ?? '',
+                        nama: name,
+                        nominal: amount,
+                        tanggal: toIsoDate(due),
+                        status: 'belum',
+                      ),
+                    );
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                  },
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

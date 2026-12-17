@@ -19,8 +19,12 @@ import 'theme.dart';
 /// murni dekorasi latar di belakang teks — teks putih tetap terbaca
 /// di mode terang maupun gelap.
 ///
-/// Hanya kartu saldo utama yang memakai tema ini; kartu ringkasan
-/// (Pemasukan/Pengeluaran/Tagihan/Piutang) tidak berubah.
+/// Sejak 2.9.43 tema hari raya yang aktif (manual maupun Otomatis
+/// yang sedang musim) juga mewarnai SELURUH aplikasi lewat
+/// [holidayAccentColor] — aksen efektif di AppState. Tema aksen
+/// (Polos s.d. Mesh) tetap hanya mengubah kartu saldo seperti
+/// sebelumnya; kartu ringkasan tidak berpola, hanya warnanya
+/// mengikuti aksen efektif.
 enum BalanceCardTheme {
   /// Tampilan lama persis: gradasi aksen tanpa pola. Ini default —
   /// user yang tidak mengubah apa pun tidak melihat perbedaan.
@@ -239,6 +243,74 @@ BalanceCardTheme effectiveBalanceCardTheme(
 ]) {
   if (selected != BalanceCardTheme.automatic) return selected;
   return resolveAutomaticCardTheme(now ?? DateTime.now());
+}
+
+/// Apakah tema ini tema hari raya berpalet sendiri (2.9.42).
+/// [BalanceCardTheme.automatic] bukan hari raya — ia harus
+/// di-resolve dulu lewat [effectiveBalanceCardTheme].
+extension BalanceCardThemeHoliday on BalanceCardTheme {
+  bool get isHoliday => switch (this) {
+    BalanceCardTheme.christmas ||
+    BalanceCardTheme.lunarNewYear ||
+    BalanceCardTheme.eid ||
+    BalanceCardTheme.newYear ||
+    BalanceCardTheme.independence => true,
+    _ => false,
+  };
+}
+
+/// Warna aksen khas hari raya (2.9.43): dipakai mewarnai seluruh
+/// aplikasi — kartu ringkasan, tombol/FAB, ikon/tab terpilih, chip,
+/// grafik, seed tema, tint latar — bila tema hari raya sedang aktif,
+/// bukan hanya kartu saldo. Turunan terang dari palet kartu di
+/// [balanceCardGradientColors] (satu sumber kebenaran di file ini):
+/// cukup terang untuk tombol/teks aksen, kontras >= 3,2 terhadap
+/// putih maupun latar gelap (dites di card_theme_test.dart).
+///
+/// Mengembalikan null untuk tema aksen + Otomatis (yang belum
+/// di-resolve): pemanggil memakai warna aksen pilihan user.
+Color? holidayAccentColor(BalanceCardTheme theme) {
+  switch (theme) {
+    case BalanceCardTheme.christmas:
+      // Hijau natal (palet kartu #06281D -> #146B4A).
+      return const Color(0xFF159947);
+    case BalanceCardTheme.lunarNewYear:
+      // Merah crimson Imlek (palet kartu #7A0C0C -> #B91C1C).
+      return const Color(0xFFD7263D);
+    case BalanceCardTheme.eid:
+      // Hijau zamrud/teal (palet kartu #064E3B -> #0F766E).
+      return const Color(0xFF0D9488);
+    case BalanceCardTheme.newYear:
+      // Ungu Tahun Baru (palet kartu #0F172A -> #5B21B6).
+      return const Color(0xFF7C3AED);
+    case BalanceCardTheme.independence:
+      // Merah bendera, lebih terang dari merah Imlek
+      // (palet kartu #7F1D1D -> #DC2626).
+      return const Color(0xFFE62E2E);
+    case BalanceCardTheme.plain:
+    case BalanceCardTheme.waves:
+    case BalanceCardTheme.bubbles:
+    case BalanceCardTheme.diagonal:
+    case BalanceCardTheme.stars:
+    case BalanceCardTheme.mesh:
+    case BalanceCardTheme.automatic:
+      return null;
+  }
+}
+
+/// Aksen efektif untuk pilihan tema [selected] dan Warna Kartu user
+/// [userAccent] (2.9.43): warna khas hari raya bila tema efektifnya
+/// hari raya (manual, atau Otomatis yang sedang musim pada [now]),
+/// selain itu [userAccent] persis. Fungsi murni berparameter tanggal
+/// supaya resolusi Otomatis bisa dites; AppState memakainya dengan
+/// tanggal hari ini.
+Color effectiveAccentColorFor({
+  required BalanceCardTheme selected,
+  required Color userAccent,
+  DateTime? now,
+}) {
+  return holidayAccentColor(effectiveBalanceCardTheme(selected, now)) ??
+      userAccent;
 }
 
 /// Aksen digeser hue (derajat) + lightness, dijepit seperti turunan

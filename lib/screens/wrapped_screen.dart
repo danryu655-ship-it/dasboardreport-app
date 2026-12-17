@@ -109,7 +109,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                 Icons.receipt_long_rounded,
                 state.t('wrap_total_trx'),
                 '${yearTrx.length}',
-                AppColors.purple,
+                state.themedPurple,
               ),
               const SizedBox(height: 10),
               _wrapCard(

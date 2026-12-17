@@ -89,10 +89,15 @@ class _ReportScreenState extends State<ReportScreen> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: state.accentColor.withValues(alpha: 0.15),
+                          color: state.effectiveAccentColor.withValues(
+                            alpha: 0.15,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(Icons.bar_chart, color: state.accentColor),
+                        child: Icon(
+                          Icons.bar_chart,
+                          color: state.effectiveAccentColor,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(

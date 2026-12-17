@@ -135,7 +135,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       margin: const EdgeInsets.all(2),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.purple
+                            ? state.themedPurple
                             : isToday
                             ? AppColors.gray
                             : Colors.transparent,
@@ -162,7 +162,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? AppColors.white
-                                    : AppColors.purple,
+                                    : state.themedPurple,
                                 shape: BoxShape.circle,
                               ),
                             ),

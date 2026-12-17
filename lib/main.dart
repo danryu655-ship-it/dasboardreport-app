@@ -39,10 +39,17 @@ class DasboardReportApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           // Tema ikut pilihan user (2.9.34): terang/gelap + warna aksen,
           // tersimpan di SharedPreferences dan dimuat di AppState.init.
-          theme: buildAppTheme(accent: state.accentColor),
+          // 2.9.43: aksen yang dipakai adalah aksen EFEKTIF — tema
+          // hari raya aktif mewarnai seluruh aplikasi (seed + tint
+          // latar), di luar itu aksen pilihan user seperti biasa.
+          theme: buildAppTheme(
+            accent: state.effectiveAccentColor,
+            tintBackground: state.isHolidayThemeActive,
+          ),
           darkTheme: buildAppTheme(
             isDark: true,
-            accent: state.accentColor,
+            accent: state.effectiveAccentColor,
+            tintBackground: state.isHolidayThemeActive,
           ),
           themeMode: state.isDark ? ThemeMode.dark : ThemeMode.light,
           home: RootGate(startedAt: startedAt),
@@ -119,7 +126,7 @@ class _RootGateState extends State<RootGate> {
     // idle-lock sesudahnya tidak memunculkan splash lagi.
     if (_showSplash) {
       return SplashScreen(
-        accent: context.watch<AppState>().accentColor,
+        accent: context.watch<AppState>().effectiveAccentColor,
         remaining: _splashRemaining,
         onSkip: _skipSplash,
       );
@@ -130,8 +137,10 @@ class _RootGateState extends State<RootGate> {
         if (snapshot.connectionState != ConnectionState.done) {
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-            body: const Center(
-              child: CircularProgressIndicator(color: AppColors.purple),
+            body: Center(
+              child: CircularProgressIndicator(
+                color: context.watch<AppState>().effectiveAccentColor,
+              ),
             ),
           );
         }
