@@ -4,15 +4,20 @@ import 'package:flutter/material.dart';
 
 import 'theme.dart';
 
-/// Tema visual kartu saldo utama (Main balance) — 2.9.41.
+/// Tema visual kartu saldo utama (Main balance) — 2.9.41, tema hari
+/// raya + mode Otomatis ditambah 2.9.42.
 ///
-/// Semua tema diturunkan dari warna aksen aktif user: gradasi dasarnya
-/// sama persis dengan kartu lama ([balanceGradientColors]), pola
-/// dekorasinya digambar [CustomPainter] dengan putih tembus pandang
-/// ber-alpha rendah, dan Mesh Warna menggeser hue aksen. Jadi tema
-/// selalu nyambung dengan pemilih Warna Kartu yang sudah ada, tanpa
-/// aset gambar / dependency baru. Pola murni dekorasi latar di belakang
-/// teks — teks putih tetap terbaca di mode terang maupun gelap.
+/// Enam tema pertama diturunkan dari warna aksen aktif user: gradasi
+/// dasarnya sama persis dengan kartu lama ([balanceGradientColors]),
+/// pola dekorasinya digambar [CustomPainter] dengan putih tembus
+/// pandang ber-alpha rendah, dan Mesh Warna menggeser hue aksen.
+/// Lima tema hari raya (Natal, Imlek, Idul Fitri, Tahun Baru,
+/// Kemerdekaan) justru punya palet warnanya sendiri — tidak mengikuti
+/// aksen, itu intinya. Pilihan Otomatis mengikuti tanggal hari ini
+/// (lihat [resolveAutomaticCardTheme]); di luar musim hari raya ia
+/// kembali ke Polos. Semua tanpa aset gambar / dependency baru, pola
+/// murni dekorasi latar di belakang teks — teks putih tetap terbaca
+/// di mode terang maupun gelap.
 ///
 /// Hanya kartu saldo utama yang memakai tema ini; kartu ringkasan
 /// (Pemasukan/Pengeluaran/Tagihan/Piutang) tidak berubah.
@@ -34,7 +39,29 @@ enum BalanceCardTheme {
   stars('stars', 'card_theme_stars'),
 
   /// Gradient mesh multi-warna turunan aksen (hue digeser).
-  mesh('mesh', 'card_theme_mesh');
+  mesh('mesh', 'card_theme_mesh'),
+
+  /// Natal (2.9.42): hijau tua, salju, kerlip + ornamen emas/merah.
+  /// Palet sendiri, tidak mengikuti aksen.
+  christmas('christmas', 'card_theme_christmas'),
+
+  /// Imlek (2.9.42): merah tua, lentera + awan emas.
+  lunarNewYear('lunar_new_year', 'card_theme_lunar_new_year'),
+
+  /// Idul Fitri (2.9.42): hijau zamrud/teal, bulan sabit + kubah.
+  eid('eid', 'card_theme_eid'),
+
+  /// Tahun Baru (2.9.42): navy ke ungu, kembang api emas/perak.
+  newYear('new_year', 'card_theme_new_year'),
+
+  /// Kemerdekaan (2.9.42): merah tua, gelombang + bintang putih.
+  independence('independence', 'card_theme_independence'),
+
+  /// Otomatis (2.9.42): tema mengikuti tanggal hari ini — hari raya
+  /// yang sedang musim, selain itu Polos. Bukan tema visual sendiri;
+  /// selalu di-resolve dulu lewat [effectiveBalanceCardTheme] sebelum
+  /// digambar. Pilihan manual lain selalu menang atas mode ini.
+  automatic('automatic', 'card_theme_automatic');
 
   const BalanceCardTheme(this.storageKey, this.labelKey);
 
@@ -52,26 +79,166 @@ enum BalanceCardTheme {
     }
     return BalanceCardTheme.plain;
   }
+
+  /// Enam tema turunan warna aksen (2.9.41), urutan tampil di pemilih.
+  static const accentThemes = [
+    BalanceCardTheme.plain,
+    BalanceCardTheme.waves,
+    BalanceCardTheme.bubbles,
+    BalanceCardTheme.diagonal,
+    BalanceCardTheme.stars,
+    BalanceCardTheme.mesh,
+  ];
+
+  /// Lima tema hari raya berpalet sendiri + Otomatis (2.9.42),
+  /// ditampilkan berkelompok di bawah subjudul "Tema Hari Raya".
+  static const holidayThemes = [
+    BalanceCardTheme.christmas,
+    BalanceCardTheme.lunarNewYear,
+    BalanceCardTheme.eid,
+    BalanceCardTheme.newYear,
+    BalanceCardTheme.independence,
+    BalanceCardTheme.automatic,
+  ];
 }
 
 /// Warna gradasi latar kartu untuk [theme] dari [accent].
 ///
-/// Selain Mesh, semuanya gradasi aksen lama persis. Mesh memakai empat
-/// turunan aksen dengan hue digeser (-45°, 0°, +40°, +80°). Lightness
-/// Mesh dijepit maks 0.36: hue hasil geseran (mis. biru -> teal) jauh
-/// lebih terang di mata daripada aksen asalnya, jadi tanpa jepitan ini
-/// teks putih kalah kontras. Dengan jepitan, kontras teks putih di
-/// semua aksen >= 2.5 (dites di card_theme_test.dart).
+/// Tema aksen selain Mesh memakai gradasi aksen lama persis. Mesh
+/// memakai empat turunan aksen dengan hue digeser (-45°, 0°, +40°,
+/// +80°). Lightness Mesh dijepit maks 0.36: hue hasil geseran (mis.
+/// biru -> teal) jauh lebih terang di mata daripada aksen asalnya,
+/// jadi tanpa jepitan ini teks putih kalah kontras. Dengan jepitan,
+/// kontras teks putih di semua aksen >= 2.5 (dites di
+/// card_theme_test.dart).
+///
+/// Tema hari raya mengabaikan [accent] dan memakai paletnya sendiri —
+/// semua stop cukup gelap sehingga kontras teks putih >= 4 (dites).
+/// [BalanceCardTheme.automatic] bukan tema visual: ia harus di-resolve
+/// dulu lewat [effectiveBalanceCardTheme]; di sini ia jatuh ke gradasi
+/// Polos sebagai pengaman.
 List<Color> balanceCardGradientColors(BalanceCardTheme theme, Color accent) {
-  if (theme != BalanceCardTheme.mesh) {
-    return balanceGradientColors(accent);
+  switch (theme) {
+    case BalanceCardTheme.christmas:
+      // Hijau tua pohon natal, makin terang ke kanan bawah.
+      return const [Color(0xFF06281D), Color(0xFF0E5138), Color(0xFF146B4A)];
+    case BalanceCardTheme.lunarNewYear:
+      // Merah tua khas Imlek.
+      return const [Color(0xFF7A0C0C), Color(0xFF9E1414), Color(0xFFB91C1C)];
+    case BalanceCardTheme.eid:
+      // Hijau zamrud ke teal.
+      return const [Color(0xFF064E3B), Color(0xFF0B5F56), Color(0xFF0F766E)];
+    case BalanceCardTheme.newYear:
+      // Langit malam navy ke ungu.
+      return const [Color(0xFF0F172A), Color(0xFF312E81), Color(0xFF5B21B6)];
+    case BalanceCardTheme.independence:
+      // Merah bendera, lebih terang dari merah Imlek.
+      return const [Color(0xFF7F1D1D), Color(0xFFB91C1C), Color(0xFFDC2626)];
+    case BalanceCardTheme.mesh:
+      return [
+        _shifted(
+          accent,
+          hueDelta: -45,
+          lightnessDelta: -0.12,
+          maxLightness: 0.36,
+        ),
+        _shifted(accent, lightnessDelta: -0.10, maxLightness: 0.36),
+        _shifted(
+          accent,
+          hueDelta: 40,
+          lightnessDelta: -0.18,
+          maxLightness: 0.36,
+        ),
+        _shifted(
+          accent,
+          hueDelta: 80,
+          lightnessDelta: -0.24,
+          maxLightness: 0.36,
+        ),
+      ];
+    case BalanceCardTheme.plain:
+    case BalanceCardTheme.waves:
+    case BalanceCardTheme.bubbles:
+    case BalanceCardTheme.diagonal:
+    case BalanceCardTheme.stars:
+    case BalanceCardTheme.automatic:
+      return balanceGradientColors(accent);
   }
-  return [
-    _shifted(accent, hueDelta: -45, lightnessDelta: -0.12, maxLightness: 0.36),
-    _shifted(accent, lightnessDelta: -0.10, maxLightness: 0.36),
-    _shifted(accent, hueDelta: 40, lightnessDelta: -0.18, maxLightness: 0.36),
-    _shifted(accent, hueDelta: 80, lightnessDelta: -0.24, maxLightness: 0.36),
-  ];
+}
+
+/// Tanggal hari raya (H) Imlek 2026–2029. Jendela tema: H-7 s.d.
+/// H+14 (sampai Cap Go Meh). Di luar tabel ini mode Otomatis tidak
+/// menampilkan tema Imlek (tema manualnya tetap bisa dipilih).
+const _lunarNewYearDates = [
+  (2026, 2, 17),
+  (2027, 2, 6),
+  (2028, 1, 26),
+  (2029, 2, 13),
+];
+
+/// Tanggal hari raya (H) Idul Fitri 2026–2029 menurut SKB Indonesia
+/// (2028 ke atas masih perkiraan). Jendela tema: H-7 s.d. H+7.
+const _eidDates = [(2026, 3, 21), (2027, 3, 10), (2028, 2, 26), (2029, 2, 14)];
+
+/// Tema hari raya yang sedang musim pada [date] untuk mode Otomatis.
+///
+/// Jendela (inklusif): Tahun Baru 31 Des–2 Jan, Natal 1–30 Des,
+/// Imlek H-7..H+14, Idul Fitri H-7..H+7, Kemerdekaan 10–20 Agu.
+/// Di luar semua jendela hasilnya [BalanceCardTheme.plain]. Bila dua
+/// jendela tumpang tindih (mis. Feb 2029: Imlek 13 Feb dan Idul
+/// Fitri 14 Feb), yang dipilih adalah yang tanggal H-nya paling
+/// dekat dengan [date]. Fungsi murni — tanggal diberikan sebagai
+/// parameter, tidak membaca jam sistem, jadi bisa dites.
+BalanceCardTheme resolveAutomaticCardTheme(DateTime date) {
+  final day = DateTime.utc(date.year, date.month, date.day);
+  // Kandidat: (tema, tanggal H, awal jendela relatif H, akhir jendela).
+  final candidates = <(BalanceCardTheme, DateTime, int, int)>[];
+  // Hari raya bertanggal tetap, dicek untuk tahun sekitar [date]
+  // supaya jendela yang menyeberang tahun (31 Des–2 Jan) tertangkap.
+  for (var year = date.year - 1; year <= date.year + 1; year++) {
+    candidates.addAll([
+      // Natal 1–30 Des = H(25 Des) -24 .. +5.
+      (BalanceCardTheme.christmas, DateTime.utc(year, 12, 25), -24, 5),
+      // Tahun Baru 31 Des–2 Jan = H(1 Jan) -1 .. +1.
+      (BalanceCardTheme.newYear, DateTime.utc(year, 1, 1), -1, 1),
+      // Kemerdekaan 10–20 Agu = H(17 Agu) -7 .. +3.
+      (BalanceCardTheme.independence, DateTime.utc(year, 8, 17), -7, 3),
+    ]);
+  }
+  for (final (y, m, d) in _lunarNewYearDates) {
+    candidates.add((
+      BalanceCardTheme.lunarNewYear,
+      DateTime.utc(y, m, d),
+      -7,
+      14,
+    ));
+  }
+  for (final (y, m, d) in _eidDates) {
+    candidates.add((BalanceCardTheme.eid, DateTime.utc(y, m, d), -7, 7));
+  }
+
+  BalanceCardTheme? best;
+  var bestDistance = 1 << 30;
+  for (final (theme, hDay, from, to) in candidates) {
+    final offset = day.difference(hDay).inDays;
+    if (offset < from || offset > to) continue;
+    if (offset.abs() < bestDistance) {
+      bestDistance = offset.abs();
+      best = theme;
+    }
+  }
+  return best ?? BalanceCardTheme.plain;
+}
+
+/// Tema yang benar-benar digambar untuk pilihan user [selected]:
+/// pilihan manual selalu menang; hanya [BalanceCardTheme.automatic]
+/// yang mengikuti tanggal ([now], default hari ini).
+BalanceCardTheme effectiveBalanceCardTheme(
+  BalanceCardTheme selected, [
+  DateTime? now,
+]) {
+  if (selected != BalanceCardTheme.automatic) return selected;
+  return resolveAutomaticCardTheme(now ?? DateTime.now());
 }
 
 /// Aksen digeser hue (derajat) + lightness, dijepit seperti turunan
@@ -155,6 +322,8 @@ class BalanceCardPatternPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     switch (theme) {
       case BalanceCardTheme.plain:
+      case BalanceCardTheme.automatic:
+        // Otomatis sudah di-resolve sebelum digambar; tanpa pola.
         break;
       case BalanceCardTheme.waves:
         _paintWaves(canvas, size);
@@ -166,6 +335,16 @@ class BalanceCardPatternPainter extends CustomPainter {
         _paintStars(canvas, size);
       case BalanceCardTheme.mesh:
         _paintMeshBlobs(canvas, size);
+      case BalanceCardTheme.christmas:
+        _paintChristmas(canvas, size);
+      case BalanceCardTheme.lunarNewYear:
+        _paintLunarNewYear(canvas, size);
+      case BalanceCardTheme.eid:
+        _paintEid(canvas, size);
+      case BalanceCardTheme.newYear:
+        _paintNewYear(canvas, size);
+      case BalanceCardTheme.independence:
+        _paintIndependence(canvas, size);
     }
   }
 
@@ -244,9 +423,21 @@ class BalanceCardPatternPainter extends CustomPainter {
     );
   }
 
+  /// Satu kerlip bintang empat-sudut di [center] berjari-jari [r].
+  void _sparkle(Canvas canvas, Offset center, double r, Color color) {
+    final path = Path()
+      ..moveTo(center.dx, center.dy - r)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx + r, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + r)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx - r, center.dy)
+      ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - r)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
   /// Kerlip bintang empat-sudut + titik kecil, posisi deterministik
   /// (fraksi tetap) supaya tidak berubah-ubah tiap rebuild.
-  void _paintStars(Canvas canvas, Size size) {
+  void _paintStars(Canvas canvas, Size size, {Color color = Colors.white}) {
     const sparkles = [
       (0.12, 0.22, 0.055, 0.45),
       (0.30, 0.68, 0.040, 0.35),
@@ -260,18 +451,11 @@ class BalanceCardPatternPainter extends CustomPainter {
     ];
     final unit = math.min(size.width, size.height);
     for (final (fx, fy, fr, alpha) in sparkles) {
-      final center = Offset(size.width * fx, size.height * fy);
-      final r = unit * fr;
-      final path = Path()
-        ..moveTo(center.dx, center.dy - r)
-        ..quadraticBezierTo(center.dx, center.dy, center.dx + r, center.dy)
-        ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy + r)
-        ..quadraticBezierTo(center.dx, center.dy, center.dx - r, center.dy)
-        ..quadraticBezierTo(center.dx, center.dy, center.dx, center.dy - r)
-        ..close();
-      canvas.drawPath(
-        path,
-        Paint()..color = Colors.white.withValues(alpha: alpha),
+      _sparkle(
+        canvas,
+        Offset(size.width * fx, size.height * fy),
+        unit * fr,
+        color.withValues(alpha: alpha),
       );
     }
     const dots = [
@@ -286,7 +470,7 @@ class BalanceCardPatternPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(size.width * fx, size.height * fy),
         math.max(1.2, unit * 0.012),
-        Paint()..color = Colors.white.withValues(alpha: 0.45),
+        Paint()..color = color.withValues(alpha: 0.45),
       );
     }
   }
@@ -316,6 +500,337 @@ class BalanceCardPatternPainter extends CustomPainter {
         paint,
       );
     }
+  }
+
+  /// Emas dekorasi tema hari raya.
+  static const _gold = Color(0xFFF5C542);
+
+  /// Natal: salju putih, kerlip emas, ornamen bola merah/emas
+  /// bergelantungan dari tepi atas kanan.
+  void _paintChristmas(Canvas canvas, Size size) {
+    final unit = math.min(size.width, size.height);
+    // Salju: titik putih deterministik, ukuran + alpha bervariasi.
+    const snow = [
+      (0.06, 0.18, 0.020, 0.55),
+      (0.16, 0.52, 0.014, 0.40),
+      (0.24, 0.28, 0.026, 0.65),
+      (0.34, 0.74, 0.016, 0.45),
+      (0.42, 0.14, 0.018, 0.50),
+      (0.50, 0.46, 0.012, 0.35),
+      (0.58, 0.82, 0.022, 0.55),
+      (0.64, 0.30, 0.014, 0.40),
+      (0.72, 0.64, 0.018, 0.50),
+      (0.84, 0.86, 0.024, 0.60),
+      (0.94, 0.58, 0.014, 0.42),
+      (0.12, 0.86, 0.016, 0.45),
+      (0.46, 0.62, 0.020, 0.48),
+    ];
+    for (final (fx, fy, fr, alpha) in snow) {
+      canvas.drawCircle(
+        Offset(size.width * fx, size.height * fy),
+        math.max(1.2, unit * fr),
+        Paint()..color = Colors.white.withValues(alpha: alpha),
+      );
+    }
+    // Kerlip emas kecil.
+    for (final (fx, fy, fr) in [
+      (0.20, 0.36, 0.040),
+      (0.54, 0.20, 0.034),
+      (0.70, 0.84, 0.038),
+    ]) {
+      _sparkle(
+        canvas,
+        Offset(size.width * fx, size.height * fy),
+        unit * fr,
+        _gold.withValues(alpha: 0.75),
+      );
+    }
+    // Ornamen: tali dari tepi atas, tutup emas kecil, bola berwarna
+    // dengan titik kilau putih.
+    const ornaments = [
+      (0.68, 0.30, 0.085, Color(0xFFF5C542)),
+      (0.80, 0.46, 0.115, Color(0xFFDC2626)),
+      (0.92, 0.28, 0.095, Color(0xFFF5C542)),
+    ];
+    for (final (fx, fy, fr, color) in ornaments) {
+      final center = Offset(size.width * fx, size.height * fy);
+      final r = unit * fr;
+      canvas.drawLine(
+        Offset(center.dx, 0),
+        Offset(center.dx, center.dy - r),
+        Paint()
+          ..color = _gold.withValues(alpha: 0.55)
+          ..strokeWidth = math.max(1, unit * 0.008),
+      );
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(center.dx, center.dy - r),
+          width: r * 0.55,
+          height: r * 0.32,
+        ),
+        Paint()..color = _gold.withValues(alpha: 0.9),
+      );
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()..color = color.withValues(alpha: 0.92),
+      );
+      canvas.drawCircle(
+        center + Offset(-r * 0.35, -r * 0.35),
+        r * 0.22,
+        Paint()..color = Colors.white.withValues(alpha: 0.55),
+      );
+    }
+  }
+
+  /// Imlek: lingkaran/awan emas tembus pandang + lentera emas
+  /// bergelantungan dari tepi atas kanan.
+  void _paintLunarNewYear(Canvas canvas, Size size) {
+    final unit = math.min(size.width, size.height);
+    // Awan/lingkaran emas tembus pandang.
+    const clouds = [
+      (0.10, 0.82, 0.30),
+      (0.26, 0.92, 0.22),
+      (0.52, 0.16, 0.18),
+      (0.64, 0.88, 0.26),
+    ];
+    for (final (fx, fy, fr) in clouds) {
+      final center = Offset(size.width * fx, size.height * fy);
+      canvas.drawCircle(
+        center,
+        unit * fr,
+        Paint()..color = _gold.withValues(alpha: 0.07),
+      );
+      canvas.drawCircle(
+        center,
+        unit * fr,
+        Paint()
+          ..color = _gold.withValues(alpha: 0.20)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1, unit * 0.012),
+      );
+    }
+    // Titik emas kecil.
+    for (final (fx, fy) in [(0.14, 0.24), (0.36, 0.52), (0.58, 0.36)]) {
+      canvas.drawCircle(
+        Offset(size.width * fx, size.height * fy),
+        math.max(1.2, unit * 0.016),
+        Paint()..color = _gold.withValues(alpha: 0.65),
+      );
+    }
+    // Lentera: tali, tutup, badan lonjong berusuk, rumbai di bawah.
+    const lanterns = [
+      (0.78, 0.38, 0.150),
+      (0.93, 0.26, 0.110),
+      (0.64, 0.20, 0.085),
+    ];
+    for (final (fx, fy, fr) in lanterns) {
+      final center = Offset(size.width * fx, size.height * fy);
+      final ry = unit * fr;
+      final rx = ry * 0.82;
+      canvas.drawLine(
+        Offset(center.dx, 0),
+        Offset(center.dx, center.dy - ry),
+        Paint()
+          ..color = _gold.withValues(alpha: 0.55)
+          ..strokeWidth = math.max(1, unit * 0.008),
+      );
+      // Badan lentera.
+      canvas.drawOval(
+        Rect.fromCenter(center: center, width: rx * 2, height: ry * 2),
+        Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.92),
+      );
+      // Rusuk vertikal melengkung.
+      final ribPaint = Paint()
+        ..color = const Color(0xFFB45309).withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1, unit * 0.010);
+      for (final t in [-0.62, -0.32, 0.0, 0.32, 0.62]) {
+        final path = Path()
+          ..moveTo(center.dx, center.dy - ry)
+          ..quadraticBezierTo(
+            center.dx + rx * t * 1.7,
+            center.dy,
+            center.dx,
+            center.dy + ry,
+          );
+        canvas.drawPath(path, ribPaint);
+      }
+      // Tutup atas + bawah.
+      for (final dy in [-ry, ry]) {
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: Offset(center.dx, center.dy + dy),
+            width: rx * 0.72,
+            height: ry * 0.20,
+          ),
+          Paint()..color = const Color(0xFF991B1B).withValues(alpha: 0.95),
+        );
+      }
+      // Rumbai: tiga garis pendek di bawah lentera.
+      final tasselPaint = Paint()
+        ..color = _gold.withValues(alpha: 0.85)
+        ..strokeWidth = math.max(1, unit * 0.010)
+        ..strokeCap = StrokeCap.round;
+      for (final t in [-0.30, 0.0, 0.30]) {
+        canvas.drawLine(
+          Offset(center.dx + rx * t, center.dy + ry * 1.10),
+          Offset(center.dx + rx * t * 1.5, center.dy + ry * 1.62),
+          tasselPaint,
+        );
+      }
+    }
+  }
+
+  /// Idul Fitri: bulan sabit + bintang emas di kanan atas, siluet
+  /// kubah masjid halus di sepanjang bagian bawah kartu.
+  void _paintEid(Canvas canvas, Size size) {
+    final unit = math.min(size.width, size.height);
+    // Bulan sabit: lingkaran besar dikurangi lingkaran bergeser
+    // (even-odd), jadi tidak perlu menebak warna latar gradasi.
+    final crescentCenter = Offset(size.width * 0.86, size.height * 0.30);
+    final crescentR = unit * 0.20;
+    final crescent = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addOval(Rect.fromCircle(center: crescentCenter, radius: crescentR))
+      ..addOval(
+        Rect.fromCircle(
+          center: crescentCenter + Offset(crescentR * 0.45, -crescentR * 0.30),
+          radius: crescentR * 0.82,
+        ),
+      );
+    canvas.drawPath(crescent, Paint()..color = _gold.withValues(alpha: 0.92));
+    _sparkle(
+      canvas,
+      Offset(size.width * 0.74, size.height * 0.18),
+      unit * 0.045,
+      _gold.withValues(alpha: 0.85),
+    );
+    _sparkle(
+      canvas,
+      Offset(size.width * 0.60, size.height * 0.34),
+      unit * 0.032,
+      Colors.white.withValues(alpha: 0.55),
+    );
+    for (final (fx, fy) in [(0.16, 0.20), (0.36, 0.12), (0.50, 0.26)]) {
+      canvas.drawCircle(
+        Offset(size.width * fx, size.height * fy),
+        math.max(1.2, unit * 0.014),
+        Paint()..color = Colors.white.withValues(alpha: 0.55),
+      );
+    }
+    // Siluet masjid: tanah, kubah tengah + samping, dua menara.
+    final silhouette = Paint()..color = Colors.black.withValues(alpha: 0.18);
+    final baseY = size.height;
+    final groundY = size.height * 0.90;
+    canvas.drawRect(Rect.fromLTRB(0, groundY, size.width, baseY), silhouette);
+    void dome(double fx, double r) {
+      final cx = size.width * fx;
+      final path = Path()
+        ..moveTo(cx - r, groundY)
+        ..arcToPoint(
+          Offset(cx + r, groundY),
+          radius: Radius.circular(r),
+          clockwise: true,
+        )
+        ..close();
+      canvas.drawPath(path, silhouette);
+      // Puncak kubah: garis kecil + titik.
+      canvas.drawLine(
+        Offset(cx, groundY - r),
+        Offset(cx, groundY - r * 1.28),
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.18)
+          ..strokeWidth = math.max(1.2, unit * 0.014),
+      );
+      canvas.drawCircle(
+        Offset(cx, groundY - r * 1.36),
+        math.max(1.4, unit * 0.020),
+        silhouette,
+      );
+    }
+
+    dome(0.50, unit * 0.30);
+    dome(0.30, unit * 0.19);
+    dome(0.70, unit * 0.19);
+    void minaret(double fx) {
+      final cx = size.width * fx;
+      final w = unit * 0.055;
+      final topY = size.height * 0.52;
+      canvas.drawRect(
+        Rect.fromLTRB(cx - w / 2, topY, cx + w / 2, groundY),
+        silhouette,
+      );
+      // Balkon menara.
+      canvas.drawRect(
+        Rect.fromLTRB(cx - w, size.height * 0.64, cx + w, size.height * 0.69),
+        silhouette,
+      );
+      // Atap kerucut menara.
+      final roof = Path()
+        ..moveTo(cx - w * 0.95, topY)
+        ..lineTo(cx, topY - unit * 0.16)
+        ..lineTo(cx + w * 0.95, topY)
+        ..close();
+      canvas.drawPath(roof, silhouette);
+    }
+
+    minaret(0.12);
+    minaret(0.88);
+  }
+
+  /// Tahun Baru: kembang api emas/perak/ungu muda menyebar dari
+  /// beberapa titik, plus titik bintang kecil.
+  void _paintNewYear(Canvas canvas, Size size) {
+    final unit = math.min(size.width, size.height);
+    void burst(double fx, double fy, double fr, Color color, int rays) {
+      final center = Offset(size.width * fx, size.height * fy);
+      final r = unit * fr;
+      final paint = Paint()
+        ..color = color.withValues(alpha: 0.85)
+        ..strokeWidth = math.max(1.4, unit * 0.018)
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < rays; i++) {
+        final angle = i / rays * math.pi * 2 + fx * 3;
+        final dir = Offset(math.cos(angle), math.sin(angle));
+        final outer = r * (i.isEven ? 1.0 : 0.68);
+        canvas.drawLine(center + dir * (r * 0.22), center + dir * outer, paint);
+        canvas.drawCircle(
+          center + dir * (outer + r * 0.10),
+          math.max(1.2, unit * 0.016),
+          Paint()..color = color.withValues(alpha: 0.9),
+        );
+      }
+      canvas.drawCircle(
+        center,
+        math.max(1.6, unit * 0.024),
+        Paint()..color = Colors.white.withValues(alpha: 0.9),
+      );
+    }
+
+    burst(0.78, 0.32, 0.34, _gold, 12);
+    burst(0.56, 0.64, 0.24, const Color(0xFFE5E7EB), 10);
+    burst(0.94, 0.74, 0.20, const Color(0xFFC4B5FD), 10);
+    for (final (fx, fy) in [
+      (0.10, 0.20),
+      (0.24, 0.62),
+      (0.38, 0.16),
+      (0.66, 0.14),
+      (0.88, 0.52),
+    ]) {
+      canvas.drawCircle(
+        Offset(size.width * fx, size.height * fy),
+        math.max(1.2, unit * 0.013),
+        Paint()..color = Colors.white.withValues(alpha: 0.60),
+      );
+    }
+  }
+
+  /// Kemerdekaan: gelombang putih tembus pandang di bawah + bintang
+  /// putih, di atas gradasi merah bendera.
+  void _paintIndependence(Canvas canvas, Size size) {
+    _paintWaves(canvas, size);
+    _paintStars(canvas, size);
   }
 
   @override

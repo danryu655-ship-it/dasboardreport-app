@@ -10,9 +10,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tema kartu saldo (2.9.41): parsing/persistensi pilihan, fallback
-/// nilai rusak ke Polos, gradasi turunan aksen, dan pratinjau pemilih
-/// di Lainnya bisa diketuk.
+/// Tema kartu saldo (2.9.41 + hari raya/Otomatis 2.9.42):
+/// parsing/persistensi pilihan, fallback nilai rusak ke Polos,
+/// gradasi turunan aksen + palet hari raya, resolusi tanggal mode
+/// Otomatis, dan pratinjau pemilih di Lainnya bisa diketuk.
 
 double _linearize(double s) =>
     s <= 0.03928 ? s / 12.92 : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
@@ -29,9 +30,32 @@ double _contrast(Color a, Color b) {
 
 void main() {
   group('BalanceCardTheme.parse', () {
-    test('enam tema, default pertama Polos', () {
-      expect(BalanceCardTheme.values.length, 6);
+    test('dua belas pilihan, default pertama Polos', () {
+      expect(BalanceCardTheme.values.length, 12);
       expect(BalanceCardTheme.values.first, BalanceCardTheme.plain);
+      expect(BalanceCardTheme.accentThemes.length, 6);
+      expect(BalanceCardTheme.holidayThemes.length, 6);
+    });
+
+    test('storage key lama (2.9.41) tetap terbaca persis', () {
+      expect(BalanceCardTheme.parse('plain'), BalanceCardTheme.plain);
+      expect(BalanceCardTheme.parse('waves'), BalanceCardTheme.waves);
+      expect(BalanceCardTheme.parse('bubbles'), BalanceCardTheme.bubbles);
+      expect(BalanceCardTheme.parse('diagonal'), BalanceCardTheme.diagonal);
+      expect(BalanceCardTheme.parse('stars'), BalanceCardTheme.stars);
+      expect(BalanceCardTheme.parse('mesh'), BalanceCardTheme.mesh);
+      expect(BalanceCardTheme.parse('christmas'), BalanceCardTheme.christmas);
+      expect(
+        BalanceCardTheme.parse('lunar_new_year'),
+        BalanceCardTheme.lunarNewYear,
+      );
+      expect(BalanceCardTheme.parse('eid'), BalanceCardTheme.eid);
+      expect(BalanceCardTheme.parse('new_year'), BalanceCardTheme.newYear);
+      expect(
+        BalanceCardTheme.parse('independence'),
+        BalanceCardTheme.independence,
+      );
+      expect(BalanceCardTheme.parse('automatic'), BalanceCardTheme.automatic);
     });
 
     test('storage key tiap tema terparse balik ke tema itu', () {
@@ -50,9 +74,9 @@ void main() {
   });
 
   group('balanceCardGradientColors', () {
-    test('selain Mesh gradasi aksen lama persis', () {
+    test('tema aksen selain Mesh gradasi aksen lama persis', () {
       for (final accent in AppAccent.options) {
-        for (final theme in BalanceCardTheme.values) {
+        for (final theme in BalanceCardTheme.accentThemes) {
           if (theme == BalanceCardTheme.mesh) continue;
           expect(
             balanceCardGradientColors(theme, accent.color),
@@ -60,6 +84,29 @@ void main() {
           );
         }
       }
+    });
+
+    test('tema hari raya berpalet sendiri, tidak mengikuti aksen', () {
+      const holiday = [
+        BalanceCardTheme.christmas,
+        BalanceCardTheme.lunarNewYear,
+        BalanceCardTheme.eid,
+        BalanceCardTheme.newYear,
+        BalanceCardTheme.independence,
+      ];
+      final palettes = <String>{};
+      for (final theme in holiday) {
+        final colors = balanceCardGradientColors(theme, AppColors.purple);
+        // Palet sama apa pun aksennya.
+        expect(colors, balanceCardGradientColors(theme, AppColors.orange));
+        // Bukan gradasi aksen, dan tiap tema paletnya beda.
+        expect(colors, isNot(balanceGradientColors(AppColors.purple)));
+        palettes.add(colors.map((c) => c.toARGB32()).join(','));
+        for (final c in colors) {
+          expect(_contrast(Colors.white, c), greaterThanOrEqualTo(4.0));
+        }
+      }
+      expect(palettes.length, holiday.length);
     });
 
     test('Mesh: 4 warna turunan aksen, teks putih tetap terbaca', () {
@@ -118,6 +165,90 @@ void main() {
     });
   });
 
+  group('resolveAutomaticCardTheme', () {
+    BalanceCardTheme at(int y, int m, int d) =>
+        resolveAutomaticCardTheme(DateTime(y, m, d));
+
+    test('Natal 1–30 Des, Tahun Baru 31 Des–2 Jan', () {
+      expect(at(2026, 11, 30), BalanceCardTheme.plain);
+      expect(at(2026, 12, 1), BalanceCardTheme.christmas);
+      expect(at(2026, 12, 25), BalanceCardTheme.christmas);
+      expect(at(2026, 12, 30), BalanceCardTheme.christmas);
+      expect(at(2026, 12, 31), BalanceCardTheme.newYear);
+      expect(at(2027, 1, 1), BalanceCardTheme.newYear);
+      expect(at(2027, 1, 2), BalanceCardTheme.newYear);
+      expect(at(2027, 1, 3), BalanceCardTheme.plain);
+    });
+
+    test('Imlek H-7 s.d. H+14 (H 17 Feb 2026)', () {
+      expect(at(2026, 2, 9), BalanceCardTheme.plain);
+      expect(at(2026, 2, 10), BalanceCardTheme.lunarNewYear);
+      expect(at(2026, 2, 17), BalanceCardTheme.lunarNewYear);
+      expect(at(2026, 3, 3), BalanceCardTheme.lunarNewYear);
+      expect(at(2026, 3, 4), BalanceCardTheme.plain);
+    });
+
+    test('Idul Fitri H-7 s.d. H+7 (H 21 Mar 2026)', () {
+      expect(at(2026, 3, 13), BalanceCardTheme.plain);
+      expect(at(2026, 3, 14), BalanceCardTheme.eid);
+      expect(at(2026, 3, 21), BalanceCardTheme.eid);
+      expect(at(2026, 3, 28), BalanceCardTheme.eid);
+      expect(at(2026, 3, 29), BalanceCardTheme.plain);
+    });
+
+    test('Kemerdekaan 10–20 Agu', () {
+      expect(at(2026, 8, 9), BalanceCardTheme.plain);
+      expect(at(2026, 8, 10), BalanceCardTheme.independence);
+      expect(at(2026, 8, 17), BalanceCardTheme.independence);
+      expect(at(2026, 8, 20), BalanceCardTheme.independence);
+      expect(at(2026, 8, 21), BalanceCardTheme.plain);
+    });
+
+    test('tumpang tindih Feb 2029: H terdekat yang menang', () {
+      // Imlek H 13 Feb 2029 (jendela 6–27 Feb), Idul Fitri H 14 Feb
+      // 2029 (jendela 7–21 Feb).
+      expect(at(2029, 2, 5), BalanceCardTheme.plain);
+      expect(at(2029, 2, 6), BalanceCardTheme.lunarNewYear);
+      expect(at(2029, 2, 7), BalanceCardTheme.lunarNewYear);
+      expect(at(2029, 2, 13), BalanceCardTheme.lunarNewYear);
+      expect(at(2029, 2, 14), BalanceCardTheme.eid);
+      expect(at(2029, 2, 20), BalanceCardTheme.eid);
+      expect(at(2029, 2, 21), BalanceCardTheme.eid);
+      expect(at(2029, 2, 22), BalanceCardTheme.lunarNewYear);
+      expect(at(2029, 2, 27), BalanceCardTheme.lunarNewYear);
+      expect(at(2029, 2, 28), BalanceCardTheme.plain);
+    });
+
+    test('di luar semua jendela kembali ke Polos', () {
+      expect(at(2026, 6, 15), BalanceCardTheme.plain);
+      expect(at(2027, 5, 1), BalanceCardTheme.plain);
+      expect(at(2030, 2, 17), BalanceCardTheme.plain);
+    });
+
+    test('pilihan manual selalu menang atas Otomatis', () {
+      final christmasDay = DateTime(2026, 12, 25);
+      expect(
+        effectiveBalanceCardTheme(BalanceCardTheme.waves, christmasDay),
+        BalanceCardTheme.waves,
+      );
+      expect(
+        effectiveBalanceCardTheme(BalanceCardTheme.eid, christmasDay),
+        BalanceCardTheme.eid,
+      );
+      expect(
+        effectiveBalanceCardTheme(BalanceCardTheme.automatic, christmasDay),
+        BalanceCardTheme.christmas,
+      );
+      expect(
+        effectiveBalanceCardTheme(
+          BalanceCardTheme.automatic,
+          DateTime(2026, 6, 15),
+        ),
+        BalanceCardTheme.plain,
+      );
+    });
+  });
+
   group('widget tema kartu saldo', () {
     testWidgets('semua tema ter-render sebagai permukaan kartu', (
       tester,
@@ -129,7 +260,7 @@ void main() {
               children: [
                 for (final theme in BalanceCardTheme.values)
                   SizedBox(
-                    height: 60,
+                    height: 36,
                     child: BalanceCardSurface(
                       theme: theme,
                       accent: AppColors.blue,
@@ -145,8 +276,8 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(BalanceCardSurface), findsNWidgets(6));
-      expect(find.text('Rp 845.795'), findsNWidgets(6));
+      expect(find.byType(BalanceCardSurface), findsNWidgets(12));
+      expect(find.text('Rp 845.795'), findsNWidgets(12));
     });
 
     testWidgets('pemilih di Lainnya: ketuk pratinjau mengganti tema', (
@@ -165,6 +296,7 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Tema Kartu Saldo'), findsOneWidget);
+      expect(find.text('Tema Hari Raya'), findsOneWidget);
       for (final label in [
         'Polos',
         'Gelombang',
@@ -172,6 +304,12 @@ void main() {
         'Garis Diagonal',
         'Bintang',
         'Mesh Warna',
+        'Natal',
+        'Imlek',
+        'Idul Fitri',
+        'Tahun Baru',
+        'Kemerdekaan',
+        'Otomatis',
       ]) {
         expect(find.text(label), findsOneWidget);
       }
@@ -182,6 +320,19 @@ void main() {
       expect(
         BalanceCardTheme.parse(await PrefsHelper.getBalanceCardTheme()),
         BalanceCardTheme.waves,
+      );
+      // Tema hari raya manual + Otomatis juga bisa dipilih & tersimpan.
+      await tester.ensureVisible(find.text('Natal'));
+      await tester.tap(find.text('Natal'));
+      await tester.pump();
+      expect(state.balanceCardTheme, BalanceCardTheme.christmas);
+      await tester.ensureVisible(find.text('Otomatis'));
+      await tester.tap(find.text('Otomatis'));
+      await tester.pump();
+      expect(state.balanceCardTheme, BalanceCardTheme.automatic);
+      expect(
+        BalanceCardTheme.parse(await PrefsHelper.getBalanceCardTheme()),
+        BalanceCardTheme.automatic,
       );
     });
   });

@@ -451,3 +451,32 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama). Tidak ada perubahan
    perilaku sync/hapus/fitur lain.
+
+## 2.9.42 (17 Des 2026 — fitur baru: tema hari raya + Otomatis)
+
+1. **Lima tema hari raya untuk kartu saldo.** Di Lainnya > Tema
+   Kartu Saldo, di bawah enam tema turunan aksen ada kelompok "Tema
+   Hari Raya": Natal (hijau tua, salju, ornamen emas/merah), Imlek
+   (merah tua, lentera emas), Idul Fitri (hijau zamrud/teal, bulan
+   sabit + siluet kubah masjid), Tahun Baru (navy ke ungu, kembang
+   api), dan Kemerdekaan (merah bendera, gelombang + bintang putih).
+   Masing-masing berpalet sendiri — tidak mengikuti Warna Kartu —
+   digambar CustomPainter tanpa aset/dependency baru, teks putih
+   tetap terbaca (kontras gradasi >= 4, dites).
+2. **Pilihan Otomatis.** Tema kartu mengikuti tanggal hari ini:
+   Tahun Baru 31 Des–2 Jan, Natal 1–30 Des, Imlek H-7..H+14
+   (H: 2026-02-17, 2027-02-06, 2028-01-26, 2029-02-13), Idul Fitri
+   H-7..H+7 (H: 2026-03-21, 2027-03-10, 2028-02-26, 2029-02-14),
+   Kemerdekaan 10–20 Agu; di luar semua jendela kembali ke Polos.
+   Jendela tumpang tindih (mis. Feb 2029) dimenangkan tanggal H
+   terdekat. Logika resolusi fungsi murni
+   `resolveAutomaticCardTheme` di `lib/card_theme.dart` (dites batas
+   tanggal + tumpang tindih). Pratinjau Otomatis di pemilih
+   menampilkan tema yang aktif hari ini. Pilihan manual selalu
+   menang atas Otomatis; default tetap Polos dan storage key lama
+   (2.9.41) tetap terbaca.
+3. **Versi:** `2.9.42+12` (versionName 2.9.42, versionCode 12 — naik
+   dari 11, menimpa 2.9.41+11 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada perubahan
+   perilaku sync/hapus/fitur lain.

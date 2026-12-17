@@ -396,13 +396,14 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               // ---------- Saldo utama: kartu gradasi aksen (2.9.36) +
-              // tema visual pilihan user (2.9.41, default Polos = lama).
+              // tema visual pilihan user (2.9.41, default Polos = lama;
+              // 2.9.42 tema hari raya + Otomatis mengikuti tanggal).
               // Hanya kartu ini yang bertema; kartu ringkasan di bawah
               // tidak berubah.
               SizedBox(
                 width: double.infinity,
                 child: BalanceCardSurface(
-                  theme: state.balanceCardTheme,
+                  theme: effectiveBalanceCardTheme(state.balanceCardTheme),
                   accent: state.accentColor,
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
                   child: Column(

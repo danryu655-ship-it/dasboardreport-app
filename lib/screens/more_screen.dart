@@ -73,6 +73,8 @@ class MoreScreen extends StatelessWidget {
               // Tema kartu saldo utama (2.9.41): enam tema visual
               // turunan warna aksen, pratinjau mini bisa diketuk,
               // tersimpan permanen. Hanya kartu Main balance.
+              // 2.9.42: + lima tema hari raya berpalet sendiri dan
+              // pilihan Otomatis mengikuti tanggal.
               _BalanceCardThemePicker(state: state),
               const SizedBox(height: 8),
               SettingsItem(
@@ -452,26 +454,48 @@ class _BalanceCardThemePicker extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.35,
-              children: [
-                for (final theme in BalanceCardTheme.values)
-                  _themeOption(context, theme),
-              ],
+            _themeGrid(context, BalanceCardTheme.accentThemes),
+            const SizedBox(height: 14),
+            // Tema hari raya (2.9.42): palet sendiri, tidak mengikuti
+            // Warna Kartu. Otomatis mengikuti tanggal hari ini.
+            Text(
+              state.t('card_theme_holiday_group'),
+              style: Theme.of(
+                context,
+              ).textTheme.titleSmall?.copyWith(fontSize: 13),
             ),
+            const SizedBox(height: 2),
+            Text(
+              state.t('card_theme_automatic_hint'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).textTheme.bodySmall?.color
+                    ?.withValues(alpha: 0.75),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _themeGrid(context, BalanceCardTheme.holidayThemes),
           ],
         ),
       ),
     );
   }
 
+  Widget _themeGrid(BuildContext context, List<BalanceCardTheme> themes) {
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      childAspectRatio: 1.35,
+      children: [for (final theme in themes) _themeOption(context, theme)],
+    );
+  }
+
   Widget _themeOption(BuildContext context, BalanceCardTheme theme) {
     final selected = state.balanceCardTheme == theme;
+    // Pratinjau Otomatis menampilkan tema yang aktif hari ini.
+    final previewTheme = effectiveBalanceCardTheme(theme);
     return GestureDetector(
       onTap: () => state.setBalanceCardTheme(theme),
       child: Column(
@@ -492,7 +516,7 @@ class _BalanceCardThemePicker extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: BalanceCardSurface(
-                      theme: theme,
+                      theme: previewTheme,
                       accent: state.accentColor,
                       borderRadius: 10,
                       padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
@@ -623,7 +647,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.41 (Terbaru)',
+        'Version 2.9.42 (Terbaru)',
+        [
+          'Tema hari raya baru untuk kartu Main balance di Lainnya > Tema Kartu Saldo: Natal, Imlek, Idul Fitri, Tahun Baru, dan Kemerdekaan — masing-masing dengan warna khasnya sendiri, tidak mengikuti Warna Kartu.',
+          'Pilihan Otomatis: kartu berganti tema sendiri mengikuti hari raya yang sedang musim — Natal sepanjang Desember, Tahun Baru di pergantian tahun, Imlek, Idul Fitri, dan Kemerdekaan di bulan Agustus. Di luar musim hari raya, kartu kembali ke Polos.',
+          'Tema manual tetap menang: kalau kamu memilih tema tertentu, kartu tidak berubah mengikuti tanggal. Pilihan tema lamamu juga tidak berubah.',
+        ],
+      ),
+      (
+        'Version 2.9.41',
         [
           'Tema Kartu Saldo baru di Lainnya — enam tema visual untuk kartu Main balance: Polos, Gelombang, Gelembung, Garis Diagonal, Bintang, dan Mesh Warna. Ketuk pratinjau mininya untuk memilih; pilihan tersimpan dan Beranda langsung berubah.',
           'Semua tema mengikuti Warna Kartu yang dipilih, jadi tetap nyambung dengan warna aksenmu. Polos adalah tampilan lama persis (default).',
