@@ -83,10 +83,16 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+      - name: Read app version
+        id: appver
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | sed -E 's/^version:[[:space:]]*//' | tr -d '[:space:]')
+          echo "name=${VERSION%%+*}" >> "$GITHUB_OUTPUT"
+
       - name: Create release with APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: release-2.9.33-${{ github.run_number }}
-          name: DasboardReport 2.9.33 release APK (build ${{ github.run_number }})
+          tag_name: v${{ steps.appver.outputs.name }}
+          name: DasboardReports ${{ steps.appver.outputs.name }} (build ${{ github.run_number }})
           files: build/app/outputs/flutter-apk/app-release.apk
           fail_on_unmatched_files: true
