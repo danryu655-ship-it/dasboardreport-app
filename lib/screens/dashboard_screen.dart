@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../card_theme.dart';
 import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -74,82 +75,82 @@ class DashboardScreen extends StatelessWidget {
           minimum: const EdgeInsets.only(bottom: 12),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    isIn
-                        ? 'Rincian Pemasukan Bulan Ini'
-                        : 'Rincian Pengeluaran Bulan Ini',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                    style: IconButton.styleFrom(
-                      backgroundColor: softSurface(ctx),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: cardDecorationFor(context),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      isIn ? 'Total Pemasukan' : 'Total Pengeluaran',
-                      style: Theme.of(context).textTheme.labelSmall,
+                      isIn
+                          ? 'Rincian Pemasukan Bulan Ini'
+                          : 'Rincian Pengeluaran Bulan Ini',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      state.isPrivacyMode ? 'Rp •••' : formatRupiah(total),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      style: IconButton.styleFrom(
+                        backgroundColor: softSurface(ctx),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: list.isEmpty
-                    ? Center(
-                        child: Text(
-                          state.t('no_trx_yet'),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: controller,
-                        itemCount: list.length,
-                        itemBuilder: (_, i) =>
-                            TransactionTile(trx: list[i], state: state),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: cardDecorationFor(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isIn ? 'Total Pemasukan' : 'Total Pengeluaran',
+                        style: Theme.of(context).textTheme.labelSmall,
                       ),
-              ),
-            ],
+                      const SizedBox(height: 4),
+                      Text(
+                        state.isPrivacyMode ? 'Rp •••' : formatRupiah(total),
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: list.isEmpty
+                      ? Center(
+                          child: Text(
+                            state.t('no_trx_yet'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        )
+                      : ListView.builder(
+                          controller: controller,
+                          itemCount: list.length,
+                          itemBuilder: (_, i) =>
+                              TransactionTile(trx: list[i], state: state),
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -189,64 +190,66 @@ class DashboardScreen extends StatelessWidget {
                 state.t('bills_title'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-            const SizedBox(height: 6),
-            Text(
-              state.t('not_yet_paid'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 14),
-            if (bills.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Text(
-                    state.t('all_paid'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              )
-            else
-              ...bills.map(
-                (b) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: softSurface(context),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              b.nama,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            Text(
-                              'Tempo: ${formatTanggalPendek(parseIsoDate(b.tanggal))}',
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                          ],
-                        ),
-                        Text(
-                          state.isPrivacyMode ? '•••' : formatRupiah(b.nominal),
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(color: AppColors.orange),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              const SizedBox(height: 6),
+              Text(
+                state.t('not_yet_paid'),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
-          ],
+              const SizedBox(height: 14),
+              if (bills.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      state.t('all_paid'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                )
+              else
+                ...bills.map(
+                  (b) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: softSurface(context),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                b.nama,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              Text(
+                                'Tempo: ${formatTanggalPendek(parseIsoDate(b.tanggal))}',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ],
+                          ),
+                          Text(
+                            state.isPrivacyMode
+                                ? '•••'
+                                : formatRupiah(b.nominal),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(color: AppColors.orange),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -392,64 +395,63 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ---------- Saldo utama: kartu gradasi aksen (2.9.36) ----------
-              Container(
+              // ---------- Saldo utama: kartu gradasi aksen (2.9.36) +
+              // tema visual pilihan user (2.9.41, default Polos = lama).
+              // Hanya kartu ini yang bertema; kartu ringkasan di bawah
+              // tidak berubah.
+              SizedBox(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: balanceGradientColors(state.accentColor),
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      state.t('main_balance'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            state.isPrivacyMode
-                                ? 'Rp •••'
-                                : formatRupiah(state.balance),
-                            style: Theme.of(context).textTheme.displayLarge
-                                ?.copyWith(color: Colors.white),
-                          ),
+                child: BalanceCardSurface(
+                  theme: state.balanceCardTheme,
+                  accent: state.accentColor,
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.t('main_balance'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
                         ),
-                        Material(
-                          color: Colors.white.withValues(alpha: 0.25),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: state.togglePrivacy,
-                            customBorder: const CircleBorder(),
-                            child: SizedBox(
-                              width: 34,
-                              height: 34,
-                              child: Icon(
-                                state.isPrivacyMode
-                                    ? Icons.visibility_off_rounded
-                                    : Icons.visibility_rounded,
-                                size: 16,
-                                color: Colors.white,
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              state.isPrivacyMode
+                                  ? 'Rp •••'
+                                  : formatRupiah(state.balance),
+                              style: Theme.of(context).textTheme.displayLarge
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                          ),
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.25),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              onTap: state.togglePrivacy,
+                              customBorder: const CircleBorder(),
+                              child: SizedBox(
+                                width: 34,
+                                height: 34,
+                                child: Icon(
+                                  state.isPrivacyMode
+                                      ? Icons.visibility_off_rounded
+                                      : Icons.visibility_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -605,7 +607,11 @@ class _ActionItem extends StatelessWidget {
               color: softSurface(context),
               borderRadius: BorderRadius.circular(21),
             ),
-            child: Icon(icon, size: 20, color: Theme.of(context).colorScheme.onSurface),
+            child: Icon(
+              icon,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
           const SizedBox(height: 6),
           Text(

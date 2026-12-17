@@ -42,6 +42,19 @@ class PrefsHelper {
   static Future<void> setAccentIndex(int index) async =>
       (await _prefs).setInt(_kAccentIndex, index);
 
+  // ---------- Tema kartu saldo (2.9.41) ----------
+  static const _kBalanceCardTheme = 'balance_card_theme';
+
+  /// Storage key tema kartu saldo (lihat BalanceCardTheme di
+  /// card_theme.dart). null = belum pernah memilih -> Polos.
+  /// Nilai tidak dikenal ditangani BalanceCardTheme.parse (jatuh ke
+  /// Polos), bukan di sini.
+  static Future<String?> getBalanceCardTheme() async =>
+      (await _prefs).getString(_kBalanceCardTheme);
+
+  static Future<void> setBalanceCardTheme(String storageKey) async =>
+      (await _prefs).setString(_kBalanceCardTheme, storageKey);
+
   static Future<String?> getPin(String profile) async =>
       (await _prefs).getString(_pinKey(profile));
 
@@ -63,15 +76,13 @@ class PrefsHelper {
 
   /// Reset preferensi yang terkait DATA (dipakai "Hapus Data", 2.9.35):
   /// profil aktif, waktu sync terakhir, dan SEMUA PIN profil. Bahasa,
-  /// tema, dan warna aksen BUKAN data — sengaja dipertahankan.
+  /// tema, warna aksen, dan tema kartu saldo BUKAN data — sengaja
+  /// dipertahankan.
   static Future<void> clearDataPreferences() async {
     final prefs = await _prefs;
     await prefs.remove(_kActiveProfile);
     await prefs.remove(_kLastSyncAt);
-    final pinKeys = prefs
-        .getKeys()
-        .where((k) => k.startsWith('pin_'))
-        .toList();
+    final pinKeys = prefs.getKeys().where((k) => k.startsWith('pin_')).toList();
     for (final key in pinKeys) {
       await prefs.remove(key);
     }

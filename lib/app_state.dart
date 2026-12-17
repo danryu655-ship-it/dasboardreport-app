@@ -4,6 +4,7 @@ import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import 'card_theme.dart';
 import 'db.dart';
 import 'format.dart';
 import 'models.dart';
@@ -46,6 +47,10 @@ class AppState extends ChangeNotifier {
   /// Warna aksen aktif (seed tema + folder card).
   Color get accentColor => AppAccent.colorForIndex(accentIndex);
 
+  /// Tema visual kartu saldo utama (2.9.41) — tersimpan seperti aksen.
+  /// Default Polos = tampilan lama persis.
+  BalanceCardTheme balanceCardTheme = BalanceCardTheme.plain;
+
   /// Mode privasi (sesi saja, seperti variabel JS web — tidak disimpan).
   bool isPrivacyMode = false;
 
@@ -73,6 +78,9 @@ class AppState extends ChangeNotifier {
     lang = await PrefsHelper.getLang();
     isDark = await PrefsHelper.getThemeMode() == 'dark';
     accentIndex = AppAccent.parseIndex(await PrefsHelper.getAccentIndex());
+    balanceCardTheme = BalanceCardTheme.parse(
+      await PrefsHelper.getBalanceCardTheme(),
+    );
     profiles = await DatabaseHelper.instance.getProfiles();
     activeProfile = await PrefsHelper.getActiveProfile();
     if (activeProfile != null && !profiles.contains(activeProfile)) {
@@ -228,9 +236,12 @@ class AppState extends ChangeNotifier {
     }
     for (final trx in trxs) {
       await db.deleteTransaction(trx.id);
-      await SyncService.instance.recordChange('transactions', trx.id, 'delete', {
-        'id': trx.id,
-      });
+      await SyncService.instance.recordChange(
+        'transactions',
+        trx.id,
+        'delete',
+        {'id': trx.id},
+      );
     }
     for (final bill in bls) {
       await db.deleteBill(bill.id);
@@ -341,6 +352,14 @@ class AppState extends ChangeNotifier {
   Future<void> setAccent(int index) async {
     accentIndex = AppAccent.parseIndex(index);
     await PrefsHelper.setAccentIndex(accentIndex);
+    notifyListeners();
+  }
+
+  /// Ganti tema kartu saldo (2.9.41): langsung terlihat di Beranda
+  /// (notifyListeners) dan tersimpan permanen.
+  Future<void> setBalanceCardTheme(BalanceCardTheme theme) async {
+    balanceCardTheme = theme;
+    await PrefsHelper.setBalanceCardTheme(theme.storageKey);
     notifyListeners();
   }
 

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../card_theme.dart';
 import '../sync/sync_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -68,6 +69,11 @@ class MoreScreen extends StatelessWidget {
               // Ungu / Biru / Hijau / Oranye, tersimpan, dipakai sebagai
               // seed tema + warna folder card.
               _AccentPicker(state: state),
+              const SizedBox(height: 8),
+              // Tema kartu saldo utama (2.9.41): enam tema visual
+              // turunan warna aksen, pratinjau mini bisa diketuk,
+              // tersimpan permanen. Hanya kartu Main balance.
+              _BalanceCardThemePicker(state: state),
               const SizedBox(height: 8),
               SettingsItem(
                 icon: Icons.bug_report_rounded,
@@ -414,6 +420,147 @@ class _AccentPicker extends StatelessWidget {
   }
 }
 
+/// Pemilih tema kartu saldo utama (2.9.41): pratinjau mini tiap tema
+/// digambar dengan permukaan yang sama persis seperti kartu asli
+/// (BalanceCardSurface + aksen aktif), yang terpilih diberi cincin +
+/// centang. Ketuk untuk menyimpan; Beranda langsung ikut berubah.
+class _BalanceCardThemePicker extends StatelessWidget {
+  final AppState state;
+
+  const _BalanceCardThemePicker({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: softSurface(context),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.style_rounded, size: 20, color: state.accentColor),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    state.t('balance_card_theme'),
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 1.35,
+              children: [
+                for (final theme in BalanceCardTheme.values)
+                  _themeOption(context, theme),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _themeOption(BuildContext context, BalanceCardTheme theme) {
+    final selected = state.balanceCardTheme == theme;
+    return GestureDetector(
+      onTap: () => state.setBalanceCardTheme(theme),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: selected
+                    ? Border.all(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        width: 2,
+                      )
+                    : null,
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: BalanceCardSurface(
+                      theme: theme,
+                      accent: state.accentColor,
+                      borderRadius: 10,
+                      padding: const EdgeInsets.fromLTRB(8, 7, 8, 7),
+                      // Bilah mini meniru label + nominal saldo.
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.75),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Container(
+                            width: 52,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.check_rounded,
+                          size: 13,
+                          color: state.accentColor,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            state.t(theme.labelKey),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Log aktivitas — cerminan modal #modalLogAktivitas (maks 50 entri).
 class ActivityLogScreen extends StatelessWidget {
   const ActivityLogScreen({super.key});
@@ -467,7 +614,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.40 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.41 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -476,7 +623,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.40 (Terbaru)',
+        'Version 2.9.41 (Terbaru)',
+        [
+          'Tema Kartu Saldo baru di Lainnya — enam tema visual untuk kartu Main balance: Polos, Gelombang, Gelembung, Garis Diagonal, Bintang, dan Mesh Warna. Ketuk pratinjau mininya untuk memilih; pilihan tersimpan dan Beranda langsung berubah.',
+          'Semua tema mengikuti Warna Kartu yang dipilih, jadi tetap nyambung dengan warna aksenmu. Polos adalah tampilan lama persis (default).',
+          'Hanya kartu saldo utama yang bertema — kartu Pemasukan, Pengeluaran, Tagihan, dan Piutang tidak berubah.',
+        ],
+      ),
+      (
+        'Version 2.9.40',
         [
           'Ringkasan Bulanan baru di layar Laporan — grafik batang pemasukan vs pengeluaran 6 bulan terakhir (termasuk bulan berjalan). Ketuk batang bulan untuk melihat detailnya.',
           'Detail per bulan: total pemasukan, total pengeluaran, dan selisih. Bulan bisa digeser mundur/maju (tidak bisa melewati bulan berjalan).',

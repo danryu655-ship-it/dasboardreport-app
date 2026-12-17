@@ -426,3 +426,28 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama). Tidak ada perubahan
    perilaku sync/hapus/fitur lain.
+
+## 2.9.41 (17 Des 2026 — fitur baru: tema kartu saldo)
+
+1. **Tema Kartu Saldo di Lainnya.** Di bawah pemilih Warna Kartu ada
+   seksi "Tema Kartu Saldo" berisi pratinjau mini enam tema visual
+   untuk kartu saldo utama (Main balance): Polos (default, tampilan
+   lama persis), Gelombang, Gelembung, Garis Diagonal, Bintang, dan
+   Mesh Warna. Ketuk pratinjau untuk memilih — tema terpilih ditandai
+   cincin + centang, Beranda langsung berubah, dan pilihan tersimpan
+   permanen di SharedPreferences (key `balance_card_theme`, mengikuti
+   pola warna aksen; nilai tersimpan yang rusak jatuh ke Polos).
+2. **Semua tema turunan warna aksen.** Gradasi dasar sama persis
+   dengan kartu lama, pola digambar CustomPainter (putih tembus
+   pandang ber-alpha rendah, tanpa aset gambar/dependency baru), Mesh
+   Warna menggeser hue aksen. Teks putih tetap terbaca di mode
+   terang/gelap. Hanya kartu saldo utama yang bertema — kartu
+   Pemasukan/Pengeluaran/Tagihan/Piutang tidak berubah. Enum +
+   painter di `lib/card_theme.dart`, test di
+   `test/card_theme_test.dart` (parsing, fallback nilai rusak,
+   persistensi, pratinjau widget).
+3. **Versi:** `2.9.41+11` (versionName 2.9.41, versionCode 11 — naik
+   dari 10, menimpa 2.9.40+10 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada perubahan
+   perilaku sync/hapus/fitur lain.
