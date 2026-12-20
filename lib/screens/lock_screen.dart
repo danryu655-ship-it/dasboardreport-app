@@ -134,9 +134,9 @@ class _LockScreenState extends State<LockScreen> {
           margin: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: filled ? AppColors.black : AppColors.gray,
+            color: filled ? primaryTextColor(context) : softSurface(context),
             border: Border.all(
-              color: filled ? AppColors.black : AppColors.border,
+              color: filled ? primaryTextColor(context) : borderColorOf(context),
             ),
           ),
         );
@@ -146,7 +146,7 @@ class _LockScreenState extends State<LockScreen> {
 
   Widget _keyButton(String label, {VoidCallback? onTap, IconData? icon}) {
     return Material(
-      color: AppColors.gray,
+      color: softSurface(context),
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -156,13 +156,13 @@ class _LockScreenState extends State<LockScreen> {
           height: 72,
           child: Center(
             child: icon != null
-                ? Icon(icon, size: 26, color: AppColors.black)
+                ? Icon(icon, size: 26, color: primaryTextColor(context))
                 : Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.black,
+                      color: primaryTextColor(context),
                     ),
                   ),
           ),
@@ -182,7 +182,11 @@ class _LockScreenState extends State<LockScreen> {
           child: Column(
             children: [
               const SizedBox(height: 48),
-              const Icon(Icons.lock_rounded, size: 40, color: AppColors.black),
+              Icon(
+                Icons.lock_rounded,
+                size: 40,
+                color: primaryTextColor(context),
+              ),
               const SizedBox(height: 8),
               Text(
                 _isVerify

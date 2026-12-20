@@ -414,17 +414,17 @@ class _ExportScreenState extends State<ExportScreen> {
             children: [
               Text(
                 state.t('export_type'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.muted,
+                  color: mutedTextColor(context),
                 ),
               ),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: borderColorOf(context)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: DropdownButtonHideUnderline(
@@ -570,10 +570,10 @@ class _ExportScreenState extends State<ExportScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.muted,
+            color: mutedTextColor(context),
           ),
         ),
         const SizedBox(height: 6),
@@ -583,15 +583,15 @@ class _ExportScreenState extends State<ExportScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColorOf(context)),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_month_rounded,
                   size: 18,
-                  color: AppColors.muted,
+                  color: mutedTextColor(context),
                 ),
                 const SizedBox(width: 8),
                 Text(

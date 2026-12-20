@@ -45,10 +45,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
       appBar: AppBar(
         title: Text(
           state.t('calendar_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -94,10 +94,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         child: Center(
                           child: Text(
                             d,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.muted,
+                              color: mutedTextColor(context),
                             ),
                           ),
                         ),
@@ -137,7 +137,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         color: isSelected
                             ? state.themedPurple
                             : isToday
-                            ? AppColors.gray
+                            ? softSurface(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -151,7 +151,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               fontWeight: FontWeight.w700,
                               color: isSelected
                                   ? AppColors.white
-                                  : AppColors.black,
+                                  : primaryTextColor(context),
                             ),
                           ),
                           if (hasTrx)
@@ -244,7 +244,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(

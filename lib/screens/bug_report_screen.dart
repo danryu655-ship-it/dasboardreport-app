@@ -86,10 +86,10 @@ class _BugReportScreenState extends State<BugReportScreen> {
       appBar: AppBar(
         title: Text(
           state.t('bug_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -223,7 +223,7 @@ class _BugReportScreenState extends State<BugReportScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

@@ -193,7 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.gray,
+                color: softSurface(context),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
@@ -206,9 +206,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 6),
                   TextField(
                     controller: _editNameController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       filled: true,
-                      fillColor: AppColors.white,
+                      fillColor: cardSurface(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -240,7 +240,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
-                  color: AppColors.gray,
+                  color: softSurface(context),
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     onTap: () async {
@@ -256,7 +256,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
                         border: isActive
-                            ? Border.all(color: AppColors.black, width: 2)
+                            ? Border.all(color: primaryTextColor(context), width: 2)
                             : null,
                       ),
                       child: Row(
@@ -304,8 +304,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: ElevatedButton(
                 onPressed: _createProfile,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.gray,
-                  foregroundColor: AppColors.black,
+                  backgroundColor: softSurface(context),
+                  foregroundColor: primaryTextColor(context),
                 ),
                 child: Text(state.t('create_new_profile')),
               ),

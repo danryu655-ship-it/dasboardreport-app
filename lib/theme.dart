@@ -160,6 +160,21 @@ Color softSurface(BuildContext context) =>
 Color borderColorOf(BuildContext context) =>
     isDarkMode(context) ? AppColors.darkBorder : AppColors.border;
 
+/// Warna teks utama sesuai tema aktif (2.9.45 — laporan user 20 Des
+/// 2026: nominal pengeluaran & label chip hitam hardcoded tidak
+/// terbaca di mode gelap). Nilai sama persis dengan titleColor di
+/// [buildAppTheme]: hitam di terang, putih di gelap — mode terang
+/// tidak berubah sama sekali.
+Color primaryTextColor(BuildContext context) =>
+    isDarkMode(context) ? AppColors.white : AppColors.black;
+
+/// Warna teks sekunder (muted) sesuai tema aktif (2.9.45): sama
+/// persis dengan mutedColor di [buildAppTheme] — [AppColors.muted]
+/// di terang, [AppColors.darkMuted] yang sedikit lebih terang di
+/// gelap supaya subjudul tetap terbaca.
+Color mutedTextColor(BuildContext context) =>
+    isDarkMode(context) ? AppColors.darkMuted : AppColors.muted;
+
 /// Dekorasi kartu standar yang ikut tema aktif.
 BoxDecoration cardDecorationFor(
   BuildContext context, {

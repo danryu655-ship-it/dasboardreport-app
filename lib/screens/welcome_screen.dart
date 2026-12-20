@@ -47,10 +47,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
+              Icon(
                 Icons.account_circle_rounded,
                 size: 44,
-                color: AppColors.black,
+                color: primaryTextColor(context),
               ),
               const SizedBox(height: 8),
               Text(

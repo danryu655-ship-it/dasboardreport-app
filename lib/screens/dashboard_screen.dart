@@ -83,7 +83,7 @@ class DashboardScreen extends StatelessWidget {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.border,
+                      color: borderColorOf(ctx),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -180,7 +180,7 @@ class DashboardScreen extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: borderColorOf(ctx),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -349,10 +349,10 @@ class DashboardScreen extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 2),
-                                  const Icon(
+                                  Icon(
                                     Icons.expand_more_rounded,
                                     size: 13,
-                                    color: AppColors.muted,
+                                    color: mutedTextColor(context),
                                   ),
                                 ],
                               ),

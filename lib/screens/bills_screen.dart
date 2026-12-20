@@ -29,10 +29,10 @@ class BillsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           state.t('bills_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -202,7 +202,9 @@ class BillsScreen extends StatelessWidget {
                   'Tempo: ${formatTanggalPendek(due)}'
                   '${overdue ? ' • Terlambat' : ''}',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: overdue ? AppColors.danger : AppColors.muted,
+                    color: overdue
+                        ? AppColors.danger
+                        : mutedTextColor(context),
                   ),
                 ),
                 Text(
@@ -310,7 +312,7 @@ class BillsScreen extends StatelessWidget {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: AppColors.border,
+                      color: borderColorOf(ctx),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -362,15 +364,15 @@ class BillsScreen extends StatelessWidget {
                       vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: borderColorOf(ctx)),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.calendar_month_rounded,
                           size: 20,
-                          color: AppColors.muted,
+                          color: mutedTextColor(ctx),
                         ),
                         const SizedBox(width: 10),
                         Text(

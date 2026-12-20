@@ -66,10 +66,10 @@ class _WrappedScreenState extends State<WrappedScreen> {
       appBar: AppBar(
         title: Text(
           state.t('wrap_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -198,7 +198,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.gray,
+        color: softSurface(context),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(

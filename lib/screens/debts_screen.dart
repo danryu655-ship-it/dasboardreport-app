@@ -33,10 +33,10 @@ class DebtsScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(
           state.t('debt_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -363,7 +363,7 @@ class DebtsScreen extends StatelessWidget {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.border,
+                        color: borderColorOf(ctx),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -393,7 +393,7 @@ class DebtsScreen extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: jenis == j
-                                      ? AppColors.white
+                                      ? cardSurface(ctx)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(14),
                                   boxShadow: jenis == j
@@ -408,8 +408,8 @@ class DebtsScreen extends StatelessWidget {
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     color: jenis == j
-                                        ? AppColors.black
-                                        : AppColors.muted,
+                                        ? primaryTextColor(ctx)
+                                        : mutedTextColor(ctx),
                                   ),
                                 ),
                               ),
@@ -460,15 +460,15 @@ class DebtsScreen extends StatelessWidget {
                         vertical: 14,
                       ),
                       decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: borderColorOf(ctx)),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.calendar_month_rounded,
                             size: 20,
-                            color: AppColors.muted,
+                            color: mutedTextColor(ctx),
                           ),
                           const SizedBox(width: 10),
                           Text(

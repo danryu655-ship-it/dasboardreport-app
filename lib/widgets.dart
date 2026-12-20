@@ -192,13 +192,17 @@ class TransactionTile extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: isInc ? const Color(0xFFE8F5E9) : AppColors.gray,
+                color: isInc
+                    ? (isDarkMode(context)
+                          ? AppColors.green.withValues(alpha: 0.18)
+                          : const Color(0xFFE8F5E9))
+                    : softSurface(context),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 icon,
                 size: 18,
-                color: isInc ? AppColors.green : AppColors.black,
+                color: isInc ? AppColors.green : primaryTextColor(context),
               ),
             ),
             const SizedBox(width: 12),
@@ -230,7 +234,7 @@ class TransactionTile extends StatelessWidget {
                 Text(
                   amountText,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: isInc ? AppColors.green : AppColors.black,
+                    color: isInc ? AppColors.green : primaryTextColor(context),
                   ),
                 ),
                 if (onDelete != null)
@@ -414,9 +418,9 @@ class SettingsItem extends StatelessWidget {
                 ),
               ),
               trailing ??
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.muted,
+                    color: mutedTextColor(context),
                   ),
             ],
           ),

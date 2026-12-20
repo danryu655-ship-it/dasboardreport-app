@@ -281,7 +281,7 @@ class _WalletScreenState extends State<WalletScreen> {
                           labelStyle: TextStyle(
                             color: _jenis == j.$1
                                 ? AppColors.white
-                                : AppColors.black,
+                                : primaryTextColor(context),
                             fontWeight: FontWeight.w700,
                           ),
                           onSelected: (_) => setState(() => _jenis = j.$1),
@@ -403,15 +403,15 @@ class _WalletScreenState extends State<WalletScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: borderColorOf(context)),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.calendar_month_rounded,
               size: 16,
-              color: AppColors.muted,
+              color: mutedTextColor(context),
             ),
             const SizedBox(width: 6),
             Expanded(

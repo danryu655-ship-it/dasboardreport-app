@@ -187,19 +187,19 @@ class MoreScreen extends StatelessWidget {
                           children: [
                             Text(
                               statusLine,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.muted,
+                                color: mutedTextColor(context),
                               ),
                             ),
                             if (lastSync != null)
                               Text(
                                 state.t('sync_last', {'time': lastSync}),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.muted,
+                                  color: mutedTextColor(context),
                                 ),
                               ),
                           ],
@@ -238,7 +238,7 @@ class MoreScreen extends StatelessWidget {
               // 2026-11-07): format dipilih di layar Ekspor.
               SettingsItem(
                 icon: Icons.file_download_rounded,
-                iconColor: AppColors.black,
+                iconColor: primaryTextColor(context),
                 label: state.t('export_data'),
                 onTap: () => Navigator.of(
                   context,
@@ -259,8 +259,10 @@ class MoreScreen extends StatelessWidget {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.only(top: 10),
-                decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.border)),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: borderColorOf(context)),
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -747,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.44 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.45 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -756,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.44 (Terbaru)',
+        'Version 2.9.45 (Terbaru)',
+        [
+          'Perbaikan mode gelap: nominal pengeluaran di Beranda, Wallet, dan Laporan kini terang dan terbaca — sebelumnya hitam di atas latar gelap sehingga nyaris tidak terlihat.',
+          'Label chip filter, judul layar, angka kalender, tombol PIN, dan teks lain yang ikut gelap di mode gelap juga diperbaiki di seluruh aplikasi. Nominal pemasukan tetap hijau.',
+          'Mode terang tidak berubah sama sekali, begitu juga tema hari raya dan efek animasinya.',
+        ],
+      ),
+      (
+        'Version 2.9.44',
         [
           'Efek animasi per hari raya di atas seluruh aplikasi: Natal salju jatuh, Tahun Baru petasan meledak, Imlek lampion melayang, Idul Fitri bintang berkelip dan ketupat melayang, Kemerdekaan konfeti merah-putih berjatuhan.',
           'Efek berjalan saat tema hari raya aktif — dipilih manual di Tema Kartu Saldo, atau lewat Otomatis saat hari raya sedang musim. Efeknya tidak mengganggu sentuhan dan berhenti sendiri saat aplikasi di latar.',

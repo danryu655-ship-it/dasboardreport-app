@@ -242,16 +242,16 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       appBar: AppBar(
         title: Text(
           _isEdit ? state.t('trx_edit') : state.t('modal_record_trx'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: AppColors.black),
+          icon: Icon(Icons.close_rounded, color: primaryTextColor(context)),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
@@ -274,7 +274,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               // Jenis: Pengeluaran / Pemasukan (ala type-switch web).
               Container(
                 decoration: BoxDecoration(
-                  color: AppColors.gray,
+                  color: softSurface(context),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -297,15 +297,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: borderColorOf(context)),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.calendar_month_rounded,
                         size: 20,
-                        color: AppColors.muted,
+                        color: mutedTextColor(context),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -458,7 +458,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => Container(
                             height: 120,
-                            color: AppColors.gray,
+                            color: softSurface(context),
                             alignment: Alignment.center,
                             child: Text(state.t('proof_attached')),
                           ),
@@ -538,7 +538,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: selected ? AppColors.white : Colors.transparent,
+            color: selected ? cardSurface(context) : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
             boxShadow: selected ? AppShadows.soft : null,
           ),
@@ -548,7 +548,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: selected ? AppColors.black : AppColors.muted,
+              color: selected
+                  ? primaryTextColor(context)
+                  : mutedTextColor(context),
             ),
           ),
         ),
@@ -559,10 +561,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   Widget _label(String text) {
     return Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: AppColors.muted,
+        color: mutedTextColor(context),
       ),
     );
   }
@@ -578,7 +580,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: borderColorOf(context)),
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Text('—', style: TextStyle(fontSize: 15)),
@@ -588,7 +590,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColorOf(context)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(

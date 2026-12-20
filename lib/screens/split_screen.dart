@@ -51,10 +51,10 @@ class _SplitScreenState extends State<SplitScreen> {
       appBar: AppBar(
         title: Text(
           state.t('split_title'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.black,
+            color: primaryTextColor(context),
           ),
         ),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,

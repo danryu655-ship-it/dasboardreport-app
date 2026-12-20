@@ -556,3 +556,43 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    berubah, keystore release permanen sama). Perilaku tema/warna
    2.9.43 tidak berubah; tampilan non-hari-raya persis seperti
    sebelumnya. Tidak ada perubahan perilaku sync/hapus/fitur lain.
+
+## 2.9.45 (20 Des 2026 — perbaikan keterbacaan mode gelap)
+
+1. **Akar masalah: warna hitam/abu terang hardcoded.** Laporan user
+   20 Des 2026 (screenshot mode gelap + tema Natal): "Saat mode dark
+   tulisan angka nya kg kelihatan". Nominal pengeluaran di
+   `TransactionTile` (`lib/widgets.dart`) memakai `AppColors.black`
+   tetap, label chip filter Wallet yang tak terpilih juga hitam,
+   judul AppBar tujuh layar (Tagihan, Lapor Bug, Kalender, Utang
+   Piutang, Split, Wrapped, form transaksi) hitam, angka kalender
+   hitam, ikon kunci + titik PIN terisi hitam, dan beberapa permukaan
+   `AppColors.gray`/`AppColors.white` tetap terang di mode gelap
+   sehingga teks putih textTheme di atasnya ikut tidak terbaca
+   (baris profil, kartu Wrapped, tile laporan bug, ringkasan
+   kalender, switch jenis form transaksi, segmented Utang/Piutang).
+2. **Helper sadar-tema baru di `lib/theme.dart`:**
+   `primaryTextColor(context)` (hitam di terang, putih di gelap —
+   sama persis titleColor `buildAppTheme`) dan
+   `mutedTextColor(context)` (`AppColors.muted` di terang,
+   `AppColors.darkMuted` yang sedikit lebih terang di gelap).
+   Seluruh pemakaian di atas dimigrasikan ke helper itu plus
+   `softSurface`/`cardSurface`/`borderColorOf` yang sudah ada —
+   nilai mode terangnya identik, jadi **mode terang tidak berubah
+   sama sekali**. Nominal pengeluaran tetap netral (hitam→putih),
+   pemasukan tetap hijau, danger tetap merah; kotak ikon transaksi
+   pengeluaran ikut permukaan lembut tema, pemasukan hijau lembut
+   tembus pandang di gelap. Lingkaran donut kosong Laporan mengikuti
+   `softSurface`. Yang sengaja tetap: pil navigasi `navDark`, FAB
+   putih, teks putih di kartu berwarna, tombol LiquidMorph, overlay
+   foto `black54`.
+3. **Test baru `test/dark_mode_text_test.dart`:** helper warna
+   terang/gelap + widget `TransactionTile` memastikan nominal
+   pengeluaran putih (luminance tinggi) di mode gelap dan hitam di
+   mode terang, pemasukan tetap hijau di keduanya.
+4. **Versi:** `2.9.45+15` (versionName 2.9.45, versionCode 15 — naik
+   dari 14, menimpa 2.9.44+14 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tema hari raya + tint
+   2.9.43 dan efek 2.9.44 tidak berubah perilakunya. Tidak ada
+   perubahan perilaku sync/hapus/fitur lain.

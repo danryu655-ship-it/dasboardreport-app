@@ -171,7 +171,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     width: 220,
                     height: 220,
                     child: CustomPaint(
-                      painter: _DonutPainter(items, _palette),
+                      painter: _DonutPainter(items, _palette, softSurface(context)),
                       child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -260,7 +260,7 @@ class _ReportScreenState extends State<ReportScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColorOf(context)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
@@ -286,7 +286,12 @@ class _ReportScreenState extends State<ReportScreen> {
 class _DonutPainter extends CustomPainter {
   final List<MapEntry<String, int>> items;
   final List<Color> palette;
-  _DonutPainter(this.items, this.palette);
+
+  /// Warna lingkaran kosong (2.9.45): mengikuti permukaan lembut
+  /// tema aktif — abu terang di mode terang (sama seperti sebelumnya),
+  /// abu gelap di mode gelap, bukan lingkaran terang menyilaukan.
+  final Color trackColor;
+  _DonutPainter(this.items, this.palette, this.trackColor);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -299,7 +304,7 @@ class _DonutPainter extends CustomPainter {
         center,
         radius,
         Paint()
-          ..color = AppColors.gray
+          ..color = trackColor
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke,
       );
@@ -325,6 +330,7 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutPainter oldDelegate) {
-    return oldDelegate.items != items;
+    return oldDelegate.items != items ||
+        oldDelegate.trackColor != trackColor;
   }
 }
