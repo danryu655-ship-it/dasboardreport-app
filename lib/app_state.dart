@@ -92,6 +92,11 @@ class AppState extends ChangeNotifier {
   /// Kunci PIN aktif (ditampilkan bila profil punya PIN dan belum diverifikasi).
   bool isLocked = false;
 
+  /// Batas anggaran bulanan per kategori milik profil aktif (2.9.46):
+  /// kategori -> nominal. Lokal saja (SharedPreferences), tidak ikut
+  /// sinkronisasi. Dimuat ulang tiap ganti profil.
+  Map<String, int> budgets = {};
+
   List<AppTransaction> transactions = [];
   List<Bill> bills = [];
   List<Debt> debts = [];
@@ -147,6 +152,7 @@ class AppState extends ChangeNotifier {
     debts = await db.getDebts(p);
     logs = await db.getLogs(p);
     bugReports = await db.getBugReports(p);
+    budgets = await PrefsHelper.getBudgets(p);
   }
 
   Future<void> reload() async {
@@ -183,6 +189,7 @@ class AppState extends ChangeNotifier {
     if (profiles.contains(newName)) return false;
     await DatabaseHelper.instance.renameProfile(old, newName);
     await PrefsHelper.movePin(old, newName);
+    await PrefsHelper.moveBudgets(old, newName);
     profiles = await DatabaseHelper.instance.getProfiles();
     activeProfile = newName;
     await PrefsHelper.setActiveProfile(newName);
@@ -229,6 +236,7 @@ class AppState extends ChangeNotifier {
     await SyncService.instance.signOut();
     profiles = [];
     activeProfile = null;
+    budgets = {};
     transactions = [];
     bills = [];
     debts = [];
@@ -296,6 +304,7 @@ class AppState extends ChangeNotifier {
       'name': name,
     });
     await PrefsHelper.removePin(name);
+    await PrefsHelper.removeBudgets(name);
     profiles = await db.getProfiles();
     await addLog(t('profile_deleted', {'name': name}));
     await _loadProfileData();
@@ -404,6 +413,16 @@ class AppState extends ChangeNotifier {
   Future<void> setHolidayEffectsEnabled(bool enabled) async {
     holidayEffectsEnabled = enabled;
     await PrefsHelper.setHolidayEffectsEnabled(enabled);
+    notifyListeners();
+  }
+
+  /// Atur batas anggaran bulanan satu kategori profil aktif (2.9.46).
+  /// Nominal <= 0 menghapus pengaturan anggaran kategori itu.
+  Future<void> setBudget(String kategori, int limit) async {
+    final p = activeProfile;
+    if (p == null) return;
+    await PrefsHelper.setBudget(p, kategori, limit);
+    budgets = await PrefsHelper.getBudgets(p);
     notifyListeners();
   }
 

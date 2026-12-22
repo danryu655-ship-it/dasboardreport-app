@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app_state.dart';
+import '../budget.dart';
 import '../format.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'budget_screen.dart';
 import 'monthly_summary_screen.dart';
 
 /// Layar Report — cerminan `#tab-laporan` di web:
@@ -124,6 +127,9 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              // Pintu masuk Anggaran per Kategori (2.9.46).
+              _budgetCard(context, state),
               const SizedBox(height: 16),
               // Filter periode + kategori.
               Row(
@@ -171,7 +177,11 @@ class _ReportScreenState extends State<ReportScreen> {
                     width: 220,
                     height: 220,
                     child: CustomPaint(
-                      painter: _DonutPainter(items, _palette, softSurface(context)),
+                      painter: _DonutPainter(
+                        items,
+                        _palette,
+                        softSurface(context),
+                      ),
                       child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -246,6 +256,107 @@ class _ReportScreenState extends State<ReportScreen> {
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Kartu Anggaran Bulanan (2.9.46): ringkasan total batas vs
+  /// terpakai bulan berjalan + progress keseluruhan; belum ada
+  /// anggaran -> ajakan mengatur. Ketuk -> layar Anggaran.
+  Widget _budgetCard(BuildContext context, AppState state) {
+    final now = DateTime.now();
+    final summary = summarizeBudgets(
+      budgetsForMonth(state.transactions, state.budgets, now.year, now.month),
+    );
+    String amount(int value) =>
+        state.isPrivacyMode ? '•••' : formatRupiah(value);
+    final color = budgetStatusColor(
+      context,
+      summary.status,
+      state.effectiveAccentColor,
+    );
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const BudgetScreen())),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: cardDecorationFor(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: state.effectiveAccentColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: state.effectiveAccentColor,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        state.t('budget_card_title'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        summary.hasBudget
+                            ? state.t('budget_used_of', {
+                                'used': amount(summary.totalSpent),
+                                'limit': amount(summary.totalLimit),
+                              })
+                            : state.t('budget_card_empty'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                if (summary.hasBudget)
+                  Text(
+                    '${summary.percent!.toStringAsFixed(0)}%',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: color),
+                  )
+                else
+                  Icon(
+                    Icons.chevron_right,
+                    color: Theme.of(context).textTheme.bodySmall?.color,
+                  ),
+              ],
+            ),
+            if (summary.hasBudget) ...[
+              const SizedBox(height: 10),
+              BudgetProgressBar(percent: summary.percent, color: color),
+              const SizedBox(height: 6),
+              Text(
+                summary.remaining! >= 0
+                    ? state.t('budget_remaining', {
+                        'amount': amount(summary.remaining!),
+                      })
+                    : state.t('budget_over_by', {
+                        'amount': amount(-summary.remaining!),
+                      }),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: summary.remaining! >= 0
+                      ? mutedTextColor(context)
+                      : AppColors.danger,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -330,7 +441,6 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DonutPainter oldDelegate) {
-    return oldDelegate.items != items ||
-        oldDelegate.trackColor != trackColor;
+    return oldDelegate.items != items || oldDelegate.trackColor != trackColor;
   }
 }

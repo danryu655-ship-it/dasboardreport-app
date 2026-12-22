@@ -596,3 +596,50 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    berubah, keystore release permanen sama). Tema hari raya + tint
    2.9.43 dan efek 2.9.44 tidak berubah perilakunya. Tidak ada
    perubahan perilaku sync/hapus/fitur lain.
+## 2.9.46 (23 Des 2026 — Anggaran per Kategori)
+
+1. **Fitur baru: Anggaran Bulanan per kategori pengeluaran** (acuan
+   pola kartu anggaran aplikasi Rolly, atas pilihan user 23 Des 2026).
+   Di tab Laporan ada kartu "Anggaran Bulanan" di bawah kartu
+   Ringkasan Bulanan: ringkasan total batas vs total terpakai bulan
+   berjalan + progress bar keseluruhan + sisa/lewat; belum ada
+   anggaran sama sekali -> teks ajakan mengatur. Ketuk kartu membuka
+   layar Anggaran (`lib/screens/budget_screen.dart`): pemilih bulan
+   chevron (tidak bisa melewati bulan berjalan, sama seperti
+   Ringkasan Bulanan), ringkasan keseluruhan bulan terpilih, lalu
+   daftar semua kategori pengeluaran standar
+   (`AppConstants.kategoriPengeluaran`) plus kategori lain yang
+   muncul di transaksi/batas tersimpan. Tiap kartu kategori:
+   terpakai vs batas (atau "Belum diatur"), persen, progress bar,
+   sisa/lewat. Ketuk kategori -> dialog atur batas (input nominal
+   format ribuan `ThousandsInputFormatter` yang sudah ada, Simpan,
+   Hapus Anggaran bila sudah ada; 0/kosong = tidak ada anggaran).
+2. **Aturan anggaran:** batas berlaku TETAP tiap bulan (bukan per
+   bulan berbeda — pemilih bulan hanya mengubah bulan terpakai yang
+   ditampilkan) dan PER PROFIL aktif. Warna status: aman (<80%)
+   memakai aksen efektif aplikasi (ikut tema hari raya), waspada
+   (80–99%) oranye, lewat (>=100%) merah. Nominal mengikuti mode
+   privasi (•••); teks memakai `primaryTextColor`/`mutedTextColor`
+   (2.9.45) sehingga terbaca di mode gelap.
+3. **Logika murni `lib/budget.dart`:** `spentByCategoryForMonth`
+   (pengeluaran saja, tanggal rusak diabaikan seperti
+   monthly_summary), `budgetsForMonth`, `summarizeBudgets` (total
+   hanya dari kategori berbatas supaya persen keseluruhan jujur),
+   ambang `BudgetStatus` 80%/100%, dan parsing aman
+   `parseBudgetLimit` (rusak/kosong/<=0 -> belum diatur).
+4. **Penyimpanan LOKAL saja** di SharedPreferences
+   (`lib/prefs.dart`): kunci ter-namespace per profil + kategori
+   `budget_<profil>_<kategori>`. TIDAK ikut sinkronisasi Supabase
+   maupun backup Google Sheets (v1). Anggaran ikut berpindah saat
+   profil diganti nama, ikut terhapus saat profilnya dihapus, dan
+   ikut ter-reset pada "Hapus Data" (preferensi terkait data).
+5. **Test baru `test/budget_test.dart`:** terpakai per kategori
+   (bulan lain + pemasukan + tanggal rusak tidak ikut), persen/sisa,
+   ambang status tepat di 80%/100%, ringkasan keseluruhan, parsing
+   penyimpanan aman, dan kunci ter-namespace per profil.
+6. **Versi:** `2.9.46+16` (versionName 2.9.46, versionCode 16 — naik
+   dari 15, menimpa 2.9.45+15 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada dependensi
+   baru; `android/`, `.github/`, `assets/` tidak disentuh. Tidak ada
+   perubahan perilaku sync/hapus/fitur lain.

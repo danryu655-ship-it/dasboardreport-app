@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'budget.dart';
+
 /// Pengaturan ringan — cerminan key localStorage web:
 /// `dasboard_active_account`, `dasboard_lang`, `app_pin_<profil>`.
 /// v1: 100% lokal. TIDAK ADA key untuk API_URL/API_KEY/GSHEET (scope v1).
@@ -66,6 +68,58 @@ class PrefsHelper {
   static Future<void> setHolidayEffectsEnabled(bool enabled) async =>
       (await _prefs).setBool(_kHolidayEffectsEnabled, enabled);
 
+  // ---------- Anggaran per kategori (2.9.46) ----------
+  /// Semua batas anggaran milik satu profil: kategori -> nominal.
+  /// Kunci `budget_<profil>_<kategori>` (lihat budget.dart); nilai
+  /// rusak/kosong dilewati (dianggap belum diatur). Lokal saja —
+  /// TIDAK ikut sinkronisasi Supabase/Google Sheets.
+  static Future<Map<String, int>> getBudgets(String profile) async {
+    final prefs = await _prefs;
+    final prefix = budgetKeyPrefix(profile);
+    final result = <String, int>{};
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith(prefix)) continue;
+      final limit = parseBudgetLimit(prefs.get(key));
+      if (limit != null) result[key.substring(prefix.length)] = limit;
+    }
+    return result;
+  }
+
+  /// Simpan batas anggaran satu kategori. Nominal <= 0 = hapus
+  /// pengaturan anggaran kategori itu (kembali belum diatur).
+  static Future<void> setBudget(
+    String profile,
+    String kategori,
+    int limit,
+  ) async {
+    final prefs = await _prefs;
+    final key = budgetStorageKey(profile, kategori);
+    if (limit <= 0) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setInt(key, limit);
+    }
+  }
+
+  /// Hapus semua anggaran milik satu profil (profil dihapus).
+  static Future<void> removeBudgets(String profile) async {
+    final prefs = await _prefs;
+    final prefix = budgetKeyPrefix(profile);
+    for (final key in prefs.getKeys().where((k) => k.startsWith(prefix))) {
+      await prefs.remove(key);
+    }
+  }
+
+  /// Pindahkan anggaran saat profil diganti nama (seperti PIN).
+  static Future<void> moveBudgets(String oldName, String newName) async {
+    final budgets = await getBudgets(oldName);
+    if (budgets.isEmpty) return;
+    for (final e in budgets.entries) {
+      await setBudget(newName, e.key, e.value);
+    }
+    await removeBudgets(oldName);
+  }
+
   static Future<String?> getPin(String profile) async =>
       (await _prefs).getString(_pinKey(profile));
 
@@ -86,7 +140,8 @@ class PrefsHelper {
   }
 
   /// Reset preferensi yang terkait DATA (dipakai "Hapus Data", 2.9.35):
-  /// profil aktif, waktu sync terakhir, dan SEMUA PIN profil. Bahasa,
+  /// profil aktif, waktu sync terakhir, SEMUA PIN profil, dan semua
+  /// anggaran per kategori (2.9.46). Bahasa,
   /// tema, warna aksen, tema kartu saldo, dan toggle efek hari raya
   /// BUKAN data — sengaja dipertahankan.
   static Future<void> clearDataPreferences() async {
@@ -95,6 +150,13 @@ class PrefsHelper {
     await prefs.remove(_kLastSyncAt);
     final pinKeys = prefs.getKeys().where((k) => k.startsWith('pin_')).toList();
     for (final key in pinKeys) {
+      await prefs.remove(key);
+    }
+    final budgetKeys = prefs
+        .getKeys()
+        .where((k) => k.startsWith('budget_'))
+        .toList();
+    for (final key in budgetKeys) {
       await prefs.remove(key);
     }
   }

@@ -749,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.45 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.46 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -758,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.45 (Terbaru)',
+        'Version 2.9.46 (Terbaru)',
+        [
+          'Fitur baru Anggaran Bulanan di tab Laporan: atur batas pengeluaran per kategori (Makan & Minum, Transportasi, Belanja, dan lainnya), lalu pantau terpakai, sisa, dan persennya dengan progress bar berwarna — aksen aplikasi saat aman, oranye saat mendekati batas (80%), merah bila lewat.',
+          'Batas berlaku tetap tiap bulan dan terpisah per profil, jadi anggaran tiap anggota keluarga tidak tercampur. Di layar Anggaran kamu juga bisa melihat bulan-bulan sebelumnya; ketuk kategori untuk mengubah atau menghapus batasnya.',
+          'Anggaran tersimpan lokal di HP saja dan mengikuti mode privasi nominal seperti angka lain di aplikasi.',
+        ],
+      ),
+      (
+        'Version 2.9.45',
         [
           'Perbaikan mode gelap: nominal pengeluaran di Beranda, Wallet, dan Laporan kini terang dan terbaca — sebelumnya hitam di atas latar gelap sehingga nyaris tidak terlihat.',
           'Label chip filter, judul layar, angka kalender, tombol PIN, dan teks lain yang ikut gelap di mode gelap juga diperbaiki di seluruh aplikasi. Nominal pemasukan tetap hijau.',
