@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../budget.dart';
+import '../category_style.dart';
 import '../format.dart';
 import '../monthly_summary.dart' show addMonths, isMonthAfter, monthFullNamesId;
 import '../theme.dart';
@@ -287,18 +288,9 @@ class _BudgetScreenState extends State<BudgetScreen> {
           children: [
             Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: state.effectiveAccentColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    categoryIcon(budget.kategori),
-                    color: state.effectiveAccentColor,
-                  ),
-                ),
+                // Ikon berwarna per kategori (2.9.47, gaya Rolly);
+                // warna status anggaran tetap di persen + progress.
+                CategoryIconChip(kategori: budget.kategori),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

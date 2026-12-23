@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
+import '../category_style.dart';
 import '../format.dart';
 import '../monthly_summary.dart';
 import '../theme.dart';
@@ -406,6 +407,16 @@ class _MonthlySummaryScreenState extends State<MonthlySummaryScreen> {
                             children: [
                               Row(
                                 children: [
+                                  // Ikon per kategori (2.9.47); warna
+                                  // mengikuti palet batang/donut layar
+                                  // ini supaya chip dan batang sewarna.
+                                  CategoryIconChip(
+                                    kategori: c.kategori,
+                                    size: 36,
+                                    colorOverride:
+                                        _palette[i % _palette.length],
+                                  ),
+                                  const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
                                       c.kategori,

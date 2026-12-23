@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app_state.dart';
+import 'category_style.dart';
 import 'format.dart';
 import 'models.dart';
 import 'theme.dart';
@@ -113,25 +114,9 @@ class AppButton extends StatelessWidget {
   }
 }
 
-/// Ikon Material yang setara dengan Material Symbols Rounded di web.
-IconData categoryIcon(String kategori) {
-  switch (kategori) {
-    case 'Makan & Minum':
-      return Icons.restaurant_rounded;
-    case 'Transportasi':
-      return Icons.directions_car_rounded;
-    case 'Belanja':
-      return Icons.shopping_bag_rounded;
-    case 'Hiburan':
-      return Icons.movie_rounded;
-    case 'Kesehatan':
-      return Icons.medical_services_rounded;
-    case 'Investasi':
-      return Icons.trending_up_rounded;
-    default:
-      return Icons.receipt_long_rounded;
-  }
-}
+/// Ikon kategori — delegasi ke sumber tunggal category_style.dart
+/// (2.9.47; sebelumnya switch lokal yang hanya mencakup 6 kategori).
+IconData categoryIcon(String kategori) => categoryStyleFor(kategori).icon;
 
 /// Item transaksi — cerminan `createTrxItem()` di web:
 /// ikon 44 (radius 14), nama tebal 13, kategori muted 11, tanggal muted 10,
@@ -156,9 +141,6 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isInc = trx.isPemasukan;
-    final icon = isInc
-        ? Icons.arrow_downward_rounded
-        : categoryIcon(trx.kategori);
 
     var subInfo = trx.kategori;
     if (trx.kategori == 'Investasi' && trx.investasiSub.isNotEmpty) {
@@ -188,23 +170,10 @@ class TransactionTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isInc
-                    ? (isDarkMode(context)
-                          ? AppColors.green.withValues(alpha: 0.18)
-                          : const Color(0xFFE8F5E9))
-                    : softSurface(context),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                icon,
-                size: 18,
-                color: isInc ? AppColors.green : primaryTextColor(context),
-              ),
-            ),
+            // Ikon berwarna per kategori (2.9.47, gaya Rolly) untuk
+            // pemasukan & pengeluaran; arah uang tetap terbaca dari
+            // tanda +/- dan warna nominal di kanan.
+            CategoryIconChip(kategori: trx.kategori),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app_state.dart';
+import '../category_style.dart';
 import '../format.dart';
 import '../models.dart';
 import '../theme.dart';
@@ -350,6 +351,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               _dropdown(
                 value: _kategori,
                 items: _kategoriList,
+                categoryIcons: true,
                 onChanged: (v) => setState(() {
                   _kategori = v!;
                   if (_kategori != 'Investasi') {
@@ -573,6 +575,10 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     required String value,
     required List<String> items,
     required ValueChanged<String?> onChanged,
+
+    /// True untuk pemilih kategori: tiap item (dan nilai terpilih)
+    /// didampingi chip ikon berwarna per kategori (2.9.47).
+    bool categoryIcons = false,
   }) {
     // Guard: daftar kosong tidak boleh melempar "Bad state: No element"
     // via `items.first` (pernah terjadi saat metode QR, 2026-11-06).
@@ -587,6 +593,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       );
     }
     final safeValue = items.contains(value) ? value : items.first;
+
+    Widget itemChild(String e) => categoryIcons
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CategoryIconChip(kategori: e, size: 28),
+              const SizedBox(width: 10),
+              Flexible(child: Text(e, overflow: TextOverflow.ellipsis)),
+            ],
+          )
+        : Text(e);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
@@ -598,8 +616,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           value: safeValue,
           isExpanded: true,
           items: items
-              .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+              .map((e) => DropdownMenuItem(value: e, child: itemChild(e)))
               .toList(),
+          selectedItemBuilder: categoryIcons
+              ? (context) => items.map(itemChild).toList()
+              : null,
           onChanged: onChanged,
         ),
       ),

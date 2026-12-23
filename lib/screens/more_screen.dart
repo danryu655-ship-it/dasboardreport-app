@@ -758,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.46 (Terbaru)',
+        'Version 2.9.47 (Terbaru)',
+        [
+          'Setiap kategori kini punya ikon berwarna sendiri dalam lingkaran lembut, gaya aplikasi keuangan modern: Makan & Minum oranye, Transportasi biru, Belanja pink, Gaji hijau, dan seterusnya — kategori langsung dikenali sekilas tanpa membaca teksnya.',
+          'Ikon kategori tampil di kartu Anggaran, daftar transaksi Beranda & Wallet, rincian Ringkasan Bulanan, dan pemilih kategori saat mencatat transaksi. Transaksi pemasukan juga memakai ikon kategorinya (Gaji, Bonus, Hasil Usaha, Investasi).',
+          'Hanya tampilan yang berubah: data, anggaran, warna status, tema hari raya, dan mode privasi tetap sama, terbaca di mode terang maupun gelap.',
+        ],
+      ),
+      (
+        'Version 2.9.46',
         [
           'Fitur baru Anggaran Bulanan di tab Laporan: atur batas pengeluaran per kategori (Makan & Minum, Transportasi, Belanja, dan lainnya), lalu pantau terpakai, sisa, dan persennya dengan progress bar berwarna — aksen aplikasi saat aman, oranye saat mendekati batas (80%), merah bila lewat.',
           'Batas berlaku tetap tiap bulan dan terpisah per profil, jadi anggaran tiap anggota keluarga tidak tercampur. Di layar Anggaran kamu juga bisa melihat bulan-bulan sebelumnya; ketuk kategori untuk mengubah atau menghapus batasnya.',

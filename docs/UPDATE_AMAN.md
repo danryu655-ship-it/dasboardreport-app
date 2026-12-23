@@ -643,3 +643,47 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    berubah, keystore release permanen sama). Tidak ada dependensi
    baru; `android/`, `.github/`, `assets/` tidak disentuh. Tidak ada
    perubahan perilaku sync/hapus/fitur lain.
+## 2.9.47 (23 Des 2026 — Ikon berwarna per kategori)
+
+1. **Fitur tampilan: ikon per kategori gaya Rolly** (atas permintaan
+   user 23 Des 2026, melihat gambar per kategori di listing Rolly).
+   File baru `lib/category_style.dart` jadi sumber tunggal:
+   `categoryStyleFor(kategori)` memetakan nama kategori ke
+   (IconData Material, Color) — Makan & Minum restaurant/oranye,
+   Transportasi directions_car/biru, Tagihan Bulanan
+   receipt_long/ungu, Belanja shopping_bag/pink, Hiburan
+   movie/indigo, Kesehatan medical_services/merah rose, Gaji
+   payments/hijau, Bonus card_giftcard/kuning, Hasil Usaha
+   storefront/teal, Investasi trending_up/lime, Lainnya
+   category/slate. Kategori tak dikenal (data lama/impor) jatuh ke
+   label/abu netral; pencocokan tidak peka kapital/spasi tepi.
+   Widget `CategoryIconChip`: lingkaran latar alpha warna kategori
+   (0.14 terang / 0.22 gelap) + ikon berwarna di tengah, ukuran
+   parameter, ada `colorOverride`.
+2. **Diterapkan di:** kartu kategori layar Anggaran
+   (`budget_screen.dart`, menggantikan kotak aksen), baris
+   transaksi `TransactionTile` (`widgets.dart` — pemasukan juga
+   kini ikon kategori, bukan panah hijau; arah uang dari tanda +/-
+   dan warna nominal), rincian per kategori Ringkasan Bulanan
+   (`monthly_summary_screen.dart`, chip 36 dengan colorOverride
+   palet batang/donut layar itu supaya chip dan batang sewarna),
+   dan pemilih kategori form transaksi
+   (`transaction_form_screen.dart`, opsi `categoryIcons` pada
+   `_dropdown` + `selectedItemBuilder`, chip 28). Fungsi lama
+   `categoryIcon()` di widgets.dart kini delegasi ke
+   category_style (cakupan naik dari 6 ke semua kategori; pemakai
+   lain seperti wrapped_screen ikut terbantu).
+3. **Tidak berubah:** logika data/penyimpanan/sinkronisasi, warna
+   status anggaran (aksen/oranye/merah), tema hari raya, mode
+   privasi. Tanpa dependensi/aset gambar baru — ikon Material
+   bawaan Flutter saja.
+4. **Test baru `test/category_style_test.dart`:** semua kategori
+   standar punya ikon+warna sendiri (bukan fallback) dan warnanya
+   berbeda-beda, pemetaan ikon persis, fallback kategori tak
+   dikenal, pencocokan tidak peka kapital/spasi, widget chip
+   (ukuran + colorOverride).
+5. **Versi:** `2.9.47+17` (versionName 2.9.47, versionCode 17 —
+   naik dari 16, menimpa 2.9.46+16 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tidak ada dependensi
+   baru; `android/`, `.github/`, `assets/` tidak disentuh.
