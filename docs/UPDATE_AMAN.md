@@ -733,3 +733,79 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    naik dari 17, menimpa 2.9.47+17 tanpa uninstall; package
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama).
+## 2.9.49 (24 Des 2026 — kategori Top Up Flazz + metode Tarik Tunai + Bank Tujuan Credit Card)
+
+1. **Kategori pengeluaran baru "Top Up Flazz"** (permintaan user
+   24 Des 2026: "Kategori juga tambahkan top up Flazz jngn lupa").
+   Ditambah ke `AppConstants.kategoriPengeluaran` di
+   `lib/models.dart`, tepat sebelum "Investasi" ("Lainnya" tetap
+   terakhir). Urutan sesudahnya: Makan & Minum, Transportasi,
+   Tagihan Bulanan, Belanja, Hiburan, Kesehatan, Top Up Flazz,
+   Investasi, Lainnya.
+2. **Ikon berwarna** di `lib/category_style.dart`: pemetaan
+   'top up flazz' → `Icons.contactless_rounded` dengan biru tua
+   khas kartu Flazz BCA `0xFF1565C0` — lebih gelap dari biru
+   Transportasi `0xFF2A94F6` supaya tetap bisa dibedakan, dan
+   unik di antara semua kategori standar. Kategori tak dikenal
+   tetap jatuh ke fallback netral seperti sebelumnya.
+3. **Otomatis ikut:** Anggaran (`lib/budget.dart`) dan Ringkasan
+   Bulanan membaca `AppConstants.kategoriPengeluaran` yang sama,
+   jadi Top Up Flazz langsung muncul di sana; tidak ada daftar
+   kategori pengeluaran kedua di kode (dicek grep "Makan & Minum"
+   dan `kategoriPengeluaran` — hanya definisi di models.dart,
+   pemakaian di form transaksi dan budget.dart, komentar, dan
+   Catatan Update).
+4. **Metode pembayaran baru "Tarik Tunai"** (permintaan user
+   24 Des 2026 11:09 WIB, rilis yang sama). Ditambah ke
+   `AppConstants.metodePembayaran` sesudah Gestun; daftar akhir:
+   Cash, Transfer Bank, Gestun, Tarik Tunai, QR, Credit Card,
+   Paylater. `AppConstants.bankListForMethod('Tarik Tunai')`
+   mengembalikan `daftarBankTransfer` lengkap yang sama seperti
+   Transfer Bank (Danamon, BCA, Mandiri, MNC, SeaBank, BRI, OVO,
+   Dana, GoPay) — BUKAN tiga bank Gestun; kasusnya ditulis
+   eksplisit di switch. Form tidak perlu diubah: field Bank Asal
+   muncul untuk semua metode non-Cash, Bank Tujuan tetap khusus
+   pengeluaran + Transfer Bank, dan berpindah metode mereset bank
+   ke pilihan pertama daftar metode baru (perilaku yang sudah ada,
+   lewat `validBankOrFirst`). Bank terpilih tersimpan ke
+   `detailBank` yang sama; skema data/sinkronisasi tidak berubah.
+5. **Bank Tujuan untuk Credit Card** (permintaan user 24 Des 2026
+   11:12 WIB, batch yang sama). Helper murni baru
+   `AppConstants.destinationBankListForMethod(metode)` di
+   `lib/models.dart`: Transfer Bank → `daftarBankTransfer` lengkap
+   (seperti sebelumnya), Credit Card → [BCA, MNC, Danamon] (tiga
+   bank yang sama seperti Gestun, memakai konstanta
+   `daftarBankGestun`), metode lain → kosong. Helper
+   `validDestinationBankOrFirst(metode, bank)` mereset nilai tidak
+   valid ke pilihan pertama ('' bila metode tanpa bank tujuan).
+   Form (`transaction_form_screen.dart`): field Bank Tujuan muncul
+   untuk pengeluaran + metode yang daftar tujuannya tidak kosong
+   (Transfer Bank dan Credit Card); sisi pemasukan tidak ada Bank
+   Tujuan, mengikuti pola Transfer Bank sebelumnya. Nilai tersimpan
+   ke `tujuanBank` yang sudah ada — skema data/sinkronisasi tidak
+   berubah; baris transaksi (`widgets.dart`) sudah menampilkan
+   `detailBank ➔ tujuanBank` bila tujuan terisi, jadi Credit Card
+   otomatis tampil. Berpindah metode/jenis dan membuka edit
+   menormalisasi bank tujuan (transaksi Credit Card lama yang
+   `tujuanBank`-nya kosong terisi BCA, pilihan pertama). Catatan:
+   Bank Asal Credit Card TIDAK berubah — tetap daftar kartu yang
+   sudah ada (Mastercard, Visa Card, BCA Card, UnionPay, Amex),
+   bukan daftar bank lengkap.
+6. **Tidak berubah:** transaksi lama, anggaran yang sudah diatur,
+   tema, sinkronisasi. Tanpa dependensi baru; `android/`,
+   `.github/`, `assets/` tidak disentuh.
+7. **Test:** tes baru di `test/gestun_investasi_test.dart` —
+   kategori pengeluaran memuat Top Up Flazz dengan Lainnya tetap
+   terakhir; gaya Top Up Flazz terpetakan (ikon contactless,
+   warna biru tua, bukan fallback, berbeda dari Transportasi);
+   Tarik Tunai ada di daftar metode sesudah Gestun dan
+   `bankListForMethod`-nya sama persis dengan daftar bank
+   transfer (bukan daftar Gestun); reset bank tidak valid saat
+   pindah dari/ke Tarik Tunai; `destinationBankListForMethod` per
+   metode (Transfer Bank lengkap, Credit Card persis
+   [BCA, MNC, Danamon], metode lain kosong) dan reset bank tujuan
+   tidak valid.
+8. **Versi:** `2.9.49+19` (versionName 2.9.49, versionCode 19 —
+   naik dari 18, menimpa 2.9.48+18 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama).

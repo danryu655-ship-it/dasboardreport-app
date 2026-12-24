@@ -9,7 +9,7 @@ class AppTransaction {
   final String investasiSub; // '' bila bukan Investasi
   final String cryptoToken; // '' bila bukan Crypto
   final String
-  metodePembayaran; // Cash / Transfer Bank / Gestun / QR / Credit Card / Paylater
+  metodePembayaran; // Cash / Transfer Bank / Gestun / Tarik Tunai / QR / Credit Card / Paylater
   final String detailBank; // bank asal / sumber
   final String tujuanBank; // bank tujuan (pengeluaran + Transfer Bank)
   final String keterangan; // merchant / catatan
@@ -283,6 +283,7 @@ class AppConstants {
     'Belanja',
     'Hiburan',
     'Kesehatan',
+    'Top Up Flazz',
     'Investasi',
     'Lainnya',
   ];
@@ -319,6 +320,7 @@ class AppConstants {
     'Cash',
     'Transfer Bank',
     'Gestun',
+    'Tarik Tunai',
     'QR',
     'Credit Card',
     'Paylater',
@@ -331,6 +333,10 @@ class AppConstants {
     switch (metode) {
       case 'Gestun':
         return daftarBankGestun;
+      // Tarik Tunai memakai daftar bank lengkap yang sama seperti
+      // Transfer Bank (permintaan user 24 Des 2026).
+      case 'Tarik Tunai':
+        return daftarBankTransfer;
       case 'Credit Card':
         return daftarCreditCard;
       case 'Paylater':
@@ -346,6 +352,33 @@ class AppConstants {
   /// di luar daftarnya.
   static String validBankOrFirst(String metode, String bank) {
     final list = bankListForMethod(metode);
+    return list.contains(bank) ? bank : list.first;
+  }
+
+  /// Daftar bank TUJUAN untuk sebuah metode pembayaran (pengeluaran).
+  /// Transfer Bank: daftar lengkap seperti sebelumnya. Credit Card:
+  /// hanya BCA/MNC/Danamon — tiga bank yang sama seperti Gestun
+  /// (permintaan user 24 Des 2026, biar jelas bayar ke mana).
+  /// Metode lain: kosong (field Bank Tujuan tidak muncul).
+  static List<String> destinationBankListForMethod(String metode) {
+    switch (metode) {
+      case 'Transfer Bank':
+        return daftarBankTransfer;
+      case 'Credit Card':
+        return daftarBankGestun;
+      default:
+        return const [];
+    }
+  }
+
+  /// Bank tujuan yang valid untuk [metode]: [bank] sendiri bila ada di
+  /// daftar tujuannya, selain itu pilihan pertama daftarnya; '' bila
+  /// metode itu tidak punya bank tujuan. Dipakai saat berpindah
+  /// metode / membuka edit (transaksi Credit Card lama yang
+  /// tujuanBank-nya kosong terisi pilihan pertama).
+  static String validDestinationBankOrFirst(String metode, String bank) {
+    final list = destinationBankListForMethod(metode);
+    if (list.isEmpty) return '';
     return list.contains(bank) ? bank : list.first;
   }
   static const List<String> investasiSub = ['Saham', 'Crypto', 'Deposito'];

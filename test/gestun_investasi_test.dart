@@ -1,4 +1,6 @@
+import 'package:dasboardreport/category_style.dart';
 import 'package:dasboardreport/models.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 2.9.48: kategori pengeluaran Investasi + metode pembayaran Gestun
@@ -16,6 +18,22 @@ void main() {
 
     test('Investasi tetap ada juga di kategori pemasukan', () {
       expect(AppConstants.kategoriPemasukan, contains('Investasi'));
+    });
+
+    // 2.9.49: kategori pengeluaran Top Up Flazz (permintaan user
+    // 24 Des 2026).
+    test('memuat Top Up Flazz, Lainnya tetap terakhir', () {
+      expect(AppConstants.kategoriPengeluaran, contains('Top Up Flazz'));
+      expect(AppConstants.kategoriPengeluaran.last, 'Lainnya');
+    });
+
+    test('Top Up Flazz punya ikon contactless sendiri, bukan fallback', () {
+      final style = categoryStyleFor('Top Up Flazz');
+      expect(style.icon, Icons.contactless_rounded);
+      expect(style.color, const Color(0xFF1565C0));
+      expect(style.icon, isNot(categoryStyleFor('Kategori XYZ').icon));
+      // Biru tua Flazz berbeda dari biru Transportasi.
+      expect(style.color, isNot(categoryStyleFor('Transportasi').color));
     });
   });
 
@@ -35,6 +53,32 @@ void main() {
         'MNC',
         'Danamon',
       ]);
+    });
+
+    // 2.9.49: metode pembayaran Tarik Tunai (permintaan user
+    // 24 Des 2026) — banknya daftar lengkap seperti Transfer Bank.
+    test('Tarik Tunai ada di daftar metode, sesudah Gestun', () {
+      expect(AppConstants.metodePembayaran, contains('Tarik Tunai'));
+      expect(
+        AppConstants.metodePembayaran.indexOf('Tarik Tunai'),
+        AppConstants.metodePembayaran.indexOf('Gestun') + 1,
+      );
+    });
+
+    test('daftar bank Tarik Tunai sama persis dengan bank transfer', () {
+      expect(
+        AppConstants.bankListForMethod('Tarik Tunai'),
+        AppConstants.daftarBankTransfer,
+      );
+      expect(
+        AppConstants.bankListForMethod('Tarik Tunai'),
+        AppConstants.bankListForMethod('Transfer Bank'),
+      );
+      // Bukan tiga bank Gestun.
+      expect(
+        AppConstants.bankListForMethod('Tarik Tunai'),
+        isNot(AppConstants.daftarBankGestun),
+      );
     });
 
     test('metode lain daftar banknya tidak berubah', () {
@@ -84,6 +128,61 @@ void main() {
         AppConstants.validBankOrFirst('Credit Card', 'BCA'),
         AppConstants.daftarCreditCard.first,
       );
+    });
+
+    // 2.9.49: Bank Tujuan Credit Card hanya BCA/MNC/Danamon
+    // (permintaan user 24 Des 2026).
+    test('daftar bank tujuan per metode', () {
+      expect(
+        AppConstants.destinationBankListForMethod('Transfer Bank'),
+        AppConstants.daftarBankTransfer,
+      );
+      expect(AppConstants.destinationBankListForMethod('Credit Card'), [
+        'BCA',
+        'MNC',
+        'Danamon',
+      ]);
+      for (final metode in ['Cash', 'Gestun', 'Tarik Tunai', 'QR', 'Paylater']) {
+        expect(
+          AppConstants.destinationBankListForMethod(metode),
+          isEmpty,
+          reason: '$metode tidak punya bank tujuan',
+        );
+      }
+    });
+
+    test('reset bank tujuan tidak valid', () {
+      // Tujuan valid dipertahankan.
+      expect(
+        AppConstants.validDestinationBankOrFirst('Credit Card', 'MNC'),
+        'MNC',
+      );
+      expect(
+        AppConstants.validDestinationBankOrFirst('Transfer Bank', 'Mandiri'),
+        'Mandiri',
+      );
+      // Di luar daftar Credit Card / kosong (transaksi lama) → BCA.
+      expect(
+        AppConstants.validDestinationBankOrFirst('Credit Card', 'Mandiri'),
+        'BCA',
+      );
+      expect(AppConstants.validDestinationBankOrFirst('Credit Card', ''), 'BCA');
+      // Metode tanpa bank tujuan → kosong.
+      expect(AppConstants.validDestinationBankOrFirst('Gestun', 'BCA'), '');
+      expect(AppConstants.validDestinationBankOrFirst('Cash', 'BCA'), '');
+    });
+
+    test('pindah dari/ke Tarik Tunai: bank tidak valid direset', () {
+      // Bank daftar lengkap dipertahankan di Tarik Tunai.
+      expect(AppConstants.validBankOrFirst('Tarik Tunai', 'Mandiri'), 'Mandiri');
+      expect(AppConstants.validBankOrFirst('Tarik Tunai', 'BRI'), 'BRI');
+      // Bank di luar daftar lengkap direset ke pilihan pertama.
+      expect(
+        AppConstants.validBankOrFirst('Tarik Tunai', 'Kredivo'),
+        AppConstants.daftarBankTransfer.first,
+      );
+      // Dari Tarik Tunai (Mandiri) ke Gestun → direset ke BCA.
+      expect(AppConstants.validBankOrFirst('Gestun', 'Mandiri'), 'BCA');
     });
   });
 }

@@ -38,6 +38,12 @@ const Map<String, CategoryStyle> _styles = {
   'belanja': CategoryStyle(Icons.shopping_bag_rounded, Color(0xFFEC4899)),
   'hiburan': CategoryStyle(Icons.movie_rounded, Color(0xFF6366F1)),
   'kesehatan': CategoryStyle(Icons.medical_services_rounded, Color(0xFFE11D48)),
+  // Biru tua khas kartu Flazz BCA — lebih gelap dari biru
+  // Transportasi (0xFF2A94F6) supaya tetap bisa dibedakan.
+  'top up flazz': CategoryStyle(
+    Icons.contactless_rounded,
+    Color(0xFF1565C0),
+  ),
   // Pemasukan.
   'gaji': CategoryStyle(Icons.payments_rounded, Color(0xFF0DB35C)),
   'bonus': CategoryStyle(Icons.card_giftcard_rounded, Color(0xFFEAB308)),

@@ -87,7 +87,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     if (_metode != 'Cash') {
       _detailBank = AppConstants.validBankOrFirst(_metode, _detailBank);
     }
-    _tujuanBank = e?.tujuanBank ?? '';
+    // Bank tujuan dinormalisasi seperti bank asal: transaksi lama
+    // yang tujuanBank-nya kosong / di luar daftar metode ini (mis.
+    // Credit Card lama) terisi pilihan pertama yang valid.
+    _tujuanBank = _jenis == 'pengeluaran'
+        ? AppConstants.validDestinationBankOrFirst(
+            _metode,
+            e?.tujuanBank ?? '',
+          )
+        : '';
     _keteranganCtrl.text = e?.keterangan ?? '';
     _nominalCtrl.text = e != null ? formatThousands(e.nominal) : '';
     _buktiPath = e?.buktiPath.isEmpty == true ? null : e?.buktiPath;
@@ -109,6 +117,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   // daftar kosong pernah membuat `_bankList.first` melempar
   // "Bad state: No element" saat metode QR dipilih (2026-11-06).
   List<String> get _bankList => AppConstants.bankListForMethod(_metode);
+
+  // Daftar bank tujuan mengikuti metode: Transfer Bank daftar
+  // lengkap, Credit Card hanya BCA/MNC/Danamon, metode lain kosong
+  // (field tidak muncul). Bank Tujuan hanya di sisi pengeluaran,
+  // sama seperti pola Transfer Bank sebelumnya.
+  List<String> get _tujuanBankList =>
+      AppConstants.destinationBankListForMethod(_metode);
+  bool get _showTujuanBank =>
+      _jenis == 'pengeluaran' && _tujuanBankList.isNotEmpty;
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -202,8 +219,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           : '',
       metodePembayaran: _metode,
       detailBank: _metode == 'Cash' ? '' : _detailBank,
-      tujuanBank: _jenis == 'pengeluaran' && _metode == 'Transfer Bank'
-          ? _tujuanBank
+      tujuanBank: _showTujuanBank
+          ? AppConstants.validDestinationBankOrFirst(_metode, _tujuanBank)
           : '',
       keterangan: keterangan,
       nominal: nominal,
@@ -397,7 +414,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   // Cerminan web: select bank langsung terisi opsi pertama
                   // dari daftar metode baru, jadi yang tampil = yang tersimpan.
                   _detailBank = _bankList.isNotEmpty ? _bankList.first : '';
-                  _tujuanBank = '';
+                  // Bank tujuan mengikuti daftar metode baru: pilihan
+                  // pertama yang valid, atau '' bila metode ini tidak
+                  // punya bank tujuan.
+                  _tujuanBank = _jenis == 'pengeluaran'
+                      ? AppConstants.validDestinationBankOrFirst(_metode, '')
+                      : '';
                 }),
               ),
               // Bank asal (bila metode bukan Cash).
@@ -411,16 +433,18 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   onChanged: (v) => setState(() => _detailBank = v!),
                 ),
               ],
-              // Bank tujuan (hanya pengeluaran + Transfer Bank).
-              if (_jenis == 'pengeluaran' && _metode == 'Transfer Bank') ...[
+              // Bank tujuan (pengeluaran + Transfer Bank daftar
+              // lengkap / Credit Card hanya BCA/MNC/Danamon).
+              if (_showTujuanBank) ...[
                 const SizedBox(height: 16),
                 _label(state.t('destination_bank')),
                 const SizedBox(height: 6),
                 _dropdown(
-                  value: _tujuanBank.isEmpty
-                      ? AppConstants.daftarBankTransfer.first
-                      : _tujuanBank,
-                  items: AppConstants.daftarBankTransfer,
+                  value: AppConstants.validDestinationBankOrFirst(
+                    _metode,
+                    _tujuanBank,
+                  ),
+                  items: _tujuanBankList,
                   onChanged: (v) => setState(() => _tujuanBank = v!),
                 ),
               ],
@@ -530,7 +554,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           _kategori = _kategoriList.first;
           _investasiSub = '';
           _cryptoToken = '';
-          _tujuanBank = '';
+          _tujuanBank = _jenis == 'pengeluaran'
+              ? AppConstants.validDestinationBankOrFirst(_metode, '')
+              : '';
         }),
         borderRadius: BorderRadius.circular(14),
         child: Container(
