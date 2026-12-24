@@ -687,3 +687,49 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama). Tidak ada dependensi
    baru; `android/`, `.github/`, `assets/` tidak disentuh.
+## 2.9.48 (24 Des 2026 — kategori Investasi + metode Gestun)
+
+1. **Kategori pengeluaran baru "Investasi"** (permintaan user 24 Des
+   2026 dari screenshot form Catat Transaksi). Ditambah ke
+   `AppConstants.kategoriPengeluaran` di `lib/models.dart`, tepat
+   sebelum "Lainnya" (Lainnya tetap terakhir). Urutan sesudahnya:
+   Makan & Minum, Transportasi, Tagihan Bulanan, Belanja, Hiburan,
+   Kesehatan, Investasi, Lainnya. Ikon/warna Investasi
+   (trending_up/lime) sudah ada di `lib/category_style.dart` dan
+   dipakai bersama kategori pemasukan Investasi (satu gaya, disengaja).
+   Karena Anggaran dan Ringkasan Bulanan membaca daftar yang sama,
+   kategori ini otomatis muncul di sana; tidak ada daftar kategori
+   pengeluaran kedua di kode (dicek grep "Makan & Minum"). Memilih
+   Investasi di form juga menampilkan sub Saham/Crypto/Deposito
+   (+ token crypto) seperti di pemasukan — logika yang sudah ada.
+2. **Metode pembayaran baru "Gestun"** di
+   `AppConstants.metodePembayaran`, urutan sesudah Transfer Bank:
+   Cash, Transfer Bank, Gestun, QR, Credit Card, Paylater. Daftar
+   bank khusus `AppConstants.daftarBankGestun` persis
+   [BCA, MNC, Danamon] (ejaan "MNC" mengikuti daftar yang sudah ada).
+3. **Perilaku form** (`transaction_form_screen.dart`): daftar bank
+   kini dari helper murni `AppConstants.bankListForMethod(metode)`
+   (Gestun → tiga bank di atas; Credit Card/Paylater daftarnya
+   sendiri; metode lain/tak dikenal → daftar bank transfer, sama
+   seperti sebelumnya). Saat Gestun dipilih, field Bank Asal muncul
+   dengan hanya BCA/MNC/Danamon; field Bank Tujuan tetap khusus
+   pengeluaran + Transfer Bank. Bank terpilih tersimpan ke
+   `detailBank` yang sama seperti metode lain — skema data dan
+   sinkronisasi tidak berubah. Berpindah metode mereset bank ke
+   pilihan pertama daftar metode baru (perilaku lama dipertahankan);
+   membuka edit transaksi yang bank tersimpannya tidak ada di daftar
+   metodenya kini juga direset ke pilihan pertama yang valid lewat
+   `AppConstants.validBankOrFirst`, jadi yang tampil = yang tersimpan
+   dan dropdown tidak berisi nilai di luar daftarnya.
+4. **Tidak berubah:** perilaku metode lain, transaksi lama (tetap
+   tampil dan bisa diedit), anggaran, tema, sinkronisasi. Tanpa
+   dependensi baru; `android/`, `.github/`, `assets/` tidak disentuh.
+5. **Test baru `test/gestun_investasi_test.dart`:** kategori
+   pengeluaran memuat Investasi dengan Lainnya tetap terakhir,
+   Gestun ada sesudah Transfer Bank, daftar bank Gestun persis
+   [BCA, MNC, Danamon], daftar bank metode lain tidak berubah,
+   reset bank tidak valid (termasuk pindah metode dua arah).
+6. **Versi:** `2.9.48+18` (versionName 2.9.48, versionCode 18 —
+   naik dari 17, menimpa 2.9.47+17 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama).

@@ -749,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.46 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.48 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -758,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.47 (Terbaru)',
+        'Version 2.9.48 (Terbaru)',
+        [
+          'Kategori pengeluaran baru: Investasi — untuk mencatat pembelian saham, crypto, atau deposito sebagai pengeluaran, lengkap dengan pilihan sub Saham/Crypto/Deposito dan ikonnya. Kategori ini juga muncul di Anggaran dan Ringkasan Bulanan.',
+          'Metode pembayaran baru: Gestun. Bila Gestun dipilih, pilihan banknya hanya BCA, MNC, dan Danamon.',
+          'Transaksi lama tidak berubah dan tetap bisa diedit seperti biasa.',
+        ],
+      ),
+      (
+        'Version 2.9.47',
         [
           'Setiap kategori kini punya ikon berwarna sendiri dalam lingkaran lembut, gaya aplikasi keuangan modern: Makan & Minum oranye, Transportasi biru, Belanja pink, Gaji hijau, dan seterusnya — kategori langsung dikenali sekilas tanpa membaca teksnya.',
           'Ikon kategori tampil di kartu Anggaran, daftar transaksi Beranda & Wallet, rincian Ringkasan Bulanan, dan pemilih kategori saat mencatat transaksi. Transaksi pemasukan juga memakai ikon kategorinya (Gaji, Bonus, Hasil Usaha, Investasi).',

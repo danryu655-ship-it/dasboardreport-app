@@ -9,7 +9,7 @@ class AppTransaction {
   final String investasiSub; // '' bila bukan Investasi
   final String cryptoToken; // '' bila bukan Crypto
   final String
-  metodePembayaran; // Cash / Transfer Bank / QR / Credit Card / Paylater
+  metodePembayaran; // Cash / Transfer Bank / Gestun / QR / Credit Card / Paylater
   final String detailBank; // bank asal / sumber
   final String tujuanBank; // bank tujuan (pengeluaran + Transfer Bank)
   final String keterangan; // merchant / catatan
@@ -265,7 +265,9 @@ class BugReport {
   }
 }
 
-/// Kategori & daftar bank — sama persis dengan web.
+/// Kategori & daftar bank — sama persis dengan web, kecuali tambahan
+/// mobile atas permintaan user: kategori pengeluaran Investasi dan
+/// metode pembayaran Gestun (24 Des 2026).
 class AppConstants {
   static const List<String> kategoriPemasukan = [
     'Gaji',
@@ -281,6 +283,7 @@ class AppConstants {
     'Belanja',
     'Hiburan',
     'Kesehatan',
+    'Investasi',
     'Lainnya',
   ];
   static const List<String> daftarBankTransfer = [
@@ -309,13 +312,42 @@ class AppConstants {
     'Akulaku',
     'Traveloka PayLater',
   ];
+  /// Bank untuk metode Gestun — hanya tiga ini (permintaan user
+  /// 24 Des 2026), urutan persis seperti yang diminta.
+  static const List<String> daftarBankGestun = ['BCA', 'MNC', 'Danamon'];
   static const List<String> metodePembayaran = [
     'Cash',
     'Transfer Bank',
+    'Gestun',
     'QR',
     'Credit Card',
     'Paylater',
   ];
+
+  /// Daftar bank yang muncul untuk sebuah metode pembayaran.
+  /// Metode tak dikenal (mis. QR/QRIS dari data lama) memakai daftar
+  /// bank transfer — cerminan web.
+  static List<String> bankListForMethod(String metode) {
+    switch (metode) {
+      case 'Gestun':
+        return daftarBankGestun;
+      case 'Credit Card':
+        return daftarCreditCard;
+      case 'Paylater':
+        return daftarPaylater;
+      default:
+        return daftarBankTransfer;
+    }
+  }
+
+  /// Bank yang valid untuk [metode]: [bank] sendiri bila ada di daftar
+  /// metode itu, selain itu pilihan pertama daftarnya. Dipakai saat
+  /// berpindah metode / membuka edit agar dropdown tidak berisi nilai
+  /// di luar daftarnya.
+  static String validBankOrFirst(String metode, String bank) {
+    final list = bankListForMethod(metode);
+    return list.contains(bank) ? bank : list.first;
+  }
   static const List<String> investasiSub = ['Saham', 'Crypto', 'Deposito'];
   static const List<String> cryptoTokens = [
     'USDT',

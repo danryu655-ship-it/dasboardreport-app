@@ -17,8 +17,9 @@ import 'ocr_service.dart';
 /// Form tambah / edit transaksi — cerminan form web (modal Catat Transaksi).
 /// Aturan web: jenis default pengeluaran; kategori mengikuti jenis; sub
 /// investasi hanya bila kategori Investasi; token crypto hanya bila sub
-/// Crypto; daftar bank mengikuti metode; bank tujuan hanya pengeluaran +
-/// Transfer Bank; bukti upload hanya bila metode bukan Cash; edit mengisi
+/// Crypto; daftar bank mengikuti metode (Gestun hanya BCA/MNC/Danamon);
+/// bank tujuan hanya pengeluaran + Transfer Bank; bukti upload hanya bila
+/// metode bukan Cash; edit mengisi
 /// ulang semua field dan mempertahankan bukti lama bila tidak ada file baru.
 class TransactionFormScreen extends StatefulWidget {
   final AppTransaction? existing;
@@ -80,6 +81,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     _cryptoToken = e?.cryptoToken ?? '';
     _metode = e?.metodePembayaran ?? 'Cash';
     _detailBank = e?.detailBank ?? '';
+    // Bank tersimpan yang tidak ada di daftar metode ini (mis. data lama)
+    // direset ke pilihan pertama yang valid, supaya yang tampil di
+    // dropdown = yang tersimpan saat disimpan ulang.
+    if (_metode != 'Cash') {
+      _detailBank = AppConstants.validBankOrFirst(_metode, _detailBank);
+    }
     _tujuanBank = e?.tujuanBank ?? '';
     _keteranganCtrl.text = e?.keterangan ?? '';
     _nominalCtrl.text = e != null ? formatThousands(e.nominal) : '';
@@ -97,22 +104,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ? AppConstants.kategoriPemasukan
       : AppConstants.kategoriPengeluaran;
 
-  List<String> get _bankList {
-    switch (_metode) {
-      case 'Transfer Bank':
-        return AppConstants.daftarBankTransfer;
-      case 'Credit Card':
-        return AppConstants.daftarCreditCard;
-      case 'Paylater':
-        return AppConstants.daftarPaylater;
-      default:
-        // Cerminan web (index.html ~2903): metode lain (QR/QRIS) memakai
-        // daftar bank transfer. Sebelumnya default [] membuat
-        // `_bankList.first` melempar "Bad state: No element" saat metode QR
-        // dipilih (laporan user 2026-11-06 23:43).
-        return AppConstants.daftarBankTransfer;
-    }
-  }
+  // Daftar bank mengikuti metode (Gestun hanya BCA/MNC/Danamon).
+  // Default daftar bank transfer — cerminan web (index.html ~2903);
+  // daftar kosong pernah membuat `_bankList.first` melempar
+  // "Bad state: No element" saat metode QR dipilih (2026-11-06).
+  List<String> get _bankList => AppConstants.bankListForMethod(_metode);
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
