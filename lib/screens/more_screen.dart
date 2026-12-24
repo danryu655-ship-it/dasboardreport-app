@@ -749,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.50 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.51 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -758,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.50 (Terbaru)',
+        'Version 2.9.51 (Terbaru)',
+        [
+          'Koreksi Gestun: Gestun sekarang adalah kategori Pemasukan (dengan ikon kartu kredit ungu), bukan metode pembayaran. Metode pembayaran Gestun di Pengeluaran dihapus karena salah tempat.',
+          'Cara mencatatnya: pilih Pemasukan, kategori Gestun, metode Transfer Bank — Bank Asal pilihan bank lengkap seperti yang lain, dan Bank Tujuan juga muncul seperti Transfer Bank biasa.',
+          'Transaksi lama tidak berubah dan tetap bisa diedit seperti biasa, termasuk bila ada yang sempat tercatat memakai metode Gestun.',
+        ],
+      ),
+      (
+        'Version 2.9.50',
         [
           'Metode pembayaran Gestun pindah ke sisi Pengeluaran — sekarang Gestun hanya muncul saat mencatat pengeluaran, tidak lagi di Pemasukan.',
           'Di Pengeluaran, Gestun tetap sama: pilihan banknya hanya BCA, MNC, dan Danamon. Metode pembayaran lain di kedua sisi tidak berubah.',

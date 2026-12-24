@@ -9,9 +9,10 @@ class AppTransaction {
   final String investasiSub; // '' bila bukan Investasi
   final String cryptoToken; // '' bila bukan Crypto
   final String
-  metodePembayaran; // Cash / Transfer Bank / Gestun / Tarik Tunai / QR / Credit Card / Paylater
+  metodePembayaran; // Cash / Transfer Bank / Tarik Tunai / QR / Credit Card / Paylater
   final String detailBank; // bank asal / sumber
-  final String tujuanBank; // bank tujuan (pengeluaran + Transfer Bank)
+  final String
+  tujuanBank; // bank tujuan (Transfer Bank / Credit Card pengeluaran)
   final String keterangan; // merchant / catatan
   final int nominal; // Rupiah
   final String buktiPath; // path file bukti lokal (fase 2); '' bila tidak ada
@@ -266,14 +267,15 @@ class BugReport {
 }
 
 /// Kategori & daftar bank — sama persis dengan web, kecuali tambahan
-/// mobile atas permintaan user: kategori pengeluaran Investasi dan
-/// metode pembayaran Gestun (24 Des 2026).
+/// mobile atas permintaan user, termasuk kategori pemasukan Gestun
+/// (koreksi user 24 Des 2026: Gestun kategori, bukan metode).
 class AppConstants {
   static const List<String> kategoriPemasukan = [
     'Gaji',
     'Bonus',
     'Hasil Usaha',
     'Investasi',
+    'Gestun',
     'Lainnya',
   ];
   static const List<String> kategoriPengeluaran = [
@@ -313,24 +315,28 @@ class AppConstants {
     'Akulaku',
     'Traveloka PayLater',
   ];
-  /// Bank untuk metode Gestun — hanya tiga ini (permintaan user
+
+  /// Bank tujuan Credit Card — hanya tiga ini (permintaan user
   /// 24 Des 2026), urutan persis seperti yang diminta.
-  static const List<String> daftarBankGestun = ['BCA', 'MNC', 'Danamon'];
-  /// Metode pembayaran sisi Pengeluaran. Gestun hanya di sini
-  /// (permintaan user 24 Des 2026: Gestun pindah dari Pemasukan
-  /// ke Pengeluaran).
+  static const List<String> daftarBankTujuanCreditCard = [
+    'BCA',
+    'MNC',
+    'Danamon',
+  ];
+
+  /// Metode pembayaran sisi Pengeluaran. Gestun BUKAN metode —
+  /// Gestun adalah kategori Pemasukan (koreksi user 24 Des 2026).
   static const List<String> metodePembayaranPengeluaran = [
     'Cash',
     'Transfer Bank',
-    'Gestun',
     'Tarik Tunai',
     'QR',
     'Credit Card',
     'Paylater',
   ];
 
-  /// Metode pembayaran sisi Pemasukan — sama seperti pengeluaran
-  /// kecuali tanpa Gestun.
+  /// Metode pembayaran sisi Pemasukan — sama persis dengan
+  /// pengeluaran.
   static const List<String> metodePembayaranPemasukan = [
     'Cash',
     'Transfer Bank',
@@ -348,12 +354,12 @@ class AppConstants {
       : metodePembayaranPengeluaran;
 
   /// Daftar bank yang muncul untuk sebuah metode pembayaran.
-  /// Metode tak dikenal (mis. QR/QRIS dari data lama) memakai daftar
-  /// bank transfer — cerminan web.
+  /// Metode tak dikenal (mis. QR/QRIS dari data lama, atau Gestun
+  /// yang sempat tercatat sebagai metode di 2.9.48–2.9.50) memakai
+  /// daftar bank transfer — cerminan web; bank asal lama Gestun
+  /// (BCA/MNC/Danamon) semuanya ada di daftar itu, jadi tetap valid.
   static List<String> bankListForMethod(String metode) {
     switch (metode) {
-      case 'Gestun':
-        return daftarBankGestun;
       // Tarik Tunai memakai daftar bank lengkap yang sama seperti
       // Transfer Bank (permintaan user 24 Des 2026).
       case 'Tarik Tunai':
@@ -376,17 +382,18 @@ class AppConstants {
     return list.contains(bank) ? bank : list.first;
   }
 
-  /// Daftar bank TUJUAN untuk sebuah metode pembayaran (pengeluaran).
-  /// Transfer Bank: daftar lengkap seperti sebelumnya. Credit Card:
-  /// hanya BCA/MNC/Danamon — tiga bank yang sama seperti Gestun
-  /// (permintaan user 24 Des 2026, biar jelas bayar ke mana).
+  /// Daftar bank TUJUAN untuk sebuah metode pembayaran.
+  /// Transfer Bank: daftar lengkap (kedua jenis — pemasukan Gestun
+  /// dicatat lewat Transfer Bank, koreksi user 24 Des 2026).
+  /// Credit Card: hanya BCA/MNC/Danamon (permintaan user 24 Des
+  /// 2026, biar jelas bayar ke mana; fieldnya hanya di pengeluaran).
   /// Metode lain: kosong (field Bank Tujuan tidak muncul).
   static List<String> destinationBankListForMethod(String metode) {
     switch (metode) {
       case 'Transfer Bank':
         return daftarBankTransfer;
       case 'Credit Card':
-        return daftarBankGestun;
+        return daftarBankTujuanCreditCard;
       default:
         return const [];
     }
@@ -402,6 +409,7 @@ class AppConstants {
     if (list.isEmpty) return '';
     return list.contains(bank) ? bank : list.first;
   }
+
   static const List<String> investasiSub = ['Saham', 'Crypto', 'Deposito'];
   static const List<String> cryptoTokens = [
     'USDT',

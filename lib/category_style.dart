@@ -40,15 +40,15 @@ const Map<String, CategoryStyle> _styles = {
   'kesehatan': CategoryStyle(Icons.medical_services_rounded, Color(0xFFE11D48)),
   // Biru tua khas kartu Flazz BCA — lebih gelap dari biru
   // Transportasi (0xFF2A94F6) supaya tetap bisa dibedakan.
-  'top up flazz': CategoryStyle(
-    Icons.contactless_rounded,
-    Color(0xFF1565C0),
-  ),
+  'top up flazz': CategoryStyle(Icons.contactless_rounded, Color(0xFF1565C0)),
   // Pemasukan.
   'gaji': CategoryStyle(Icons.payments_rounded, Color(0xFF0DB35C)),
   'bonus': CategoryStyle(Icons.card_giftcard_rounded, Color(0xFFEAB308)),
   'hasil usaha': CategoryStyle(Icons.storefront_rounded, Color(0xFF00B8A9)),
   'investasi': CategoryStyle(Icons.trending_up_rounded, Color(0xFF65A30D)),
+  // Gesek tunai kartu kredit — ungu, berbeda dari hijau Gaji,
+  // kuning Bonus, teal Hasil Usaha, dan lime Investasi.
+  'gestun': CategoryStyle(Icons.credit_card_rounded, Color(0xFF7C3AED)),
   // Muncul di pemasukan & pengeluaran — satu gaya yang sama.
   'lainnya': CategoryStyle(Icons.category_rounded, Color(0xFF64748B)),
 };

@@ -845,3 +845,58 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    naik dari 19, menimpa 2.9.49+19 tanpa uninstall; package
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama).
+## 2.9.51 (24 Des 2026 — Gestun kategori Pemasukan, bukan metode)
+
+1. **Koreksi user 24 Des 2026 12:31 WIB:** Gestun yang benar adalah
+   KATEGORI Pemasukan bernama "Gestun" (bukan metode pembayaran),
+   metode pembayarannya Transfer Bank, Bank Asal seperti yang lain
+   (daftar bank lengkap). Gestun sebagai metode pembayaran di
+   Pengeluaran dihapus karena salah tempat (penempatan 2.9.48–2.9.50).
+2. **Kategori:** `'Gestun'` ditambah ke
+   `AppConstants.kategoriPemasukan` di `lib/models.dart` sebelum
+   `'Lainnya'` — urutan akhir: Gaji, Bonus, Hasil Usaha, Investasi,
+   Gestun, Lainnya (Lainnya tetap terakhir). Ikon berwarna di
+   `lib/category_style.dart`: `Icons.credit_card_rounded`, ungu
+   `0xFF7C3AED` — berbeda dari hijau Gaji, kuning Bonus, teal Hasil
+   Usaha, lime Investasi, slate Lainnya.
+3. **Metode pembayaran:** `'Gestun'` dihapus dari
+   `metodePembayaranPengeluaran` (pemasukan sudah tanpa Gestun sejak
+   2.9.50). Daftar metode kedua sisi kini sama persis: Cash,
+   Transfer Bank, Tarik Tunai, QR, Credit Card, Paylater. Kasus
+   Gestun di `bankListForMethod` dibersihkan; konstanta tiga bank
+   diganti nama `daftarBankGestun` → `daftarBankTujuanCreditCard`
+   karena kini hanya dipakai Bank Tujuan Credit Card
+   ([BCA, MNC, Danamon], tetap jalan seperti sebelumnya).
+4. **Alur form** (`lib/screens/transaction_form_screen.dart`):
+   Pemasukan → Kategori Gestun → Metode Transfer Bank → Bank Asal
+   daftar bank lengkap + Bank Tujuan muncul seperti Transfer Bank
+   biasa. Untuk itu Bank Tujuan Transfer Bank kini tampil di kedua
+   jenis (sebelumnya hanya pengeluaran); Bank Tujuan Credit Card
+   tetap hanya pengeluaran. Tidak ada logika khusus kategori yang
+   menghalangi Gestun.
+5. **Transaksi lama aman:** transaksi bermetode Gestun yang sempat
+   tercatat di 2.9.48–2.9.50 tetap tampil dan bisa dibuka edit —
+   metode tersimpan ditampilkan apa adanya di urutan pertama
+   dropdown (pola metode tak dikenal yang sudah ada), dan
+   `bankListForMethod('Gestun')` jatuh ke daftar bank transfer
+   lengkap sehingga bank asal tersimpan (BCA/MNC/Danamon) tetap
+   valid. Skema data/sinkronisasi tidak berubah.
+6. **Catatan Update** entri "Version 2.9.51 (Terbaru)" ditambah di
+   `lib/screens/more_screen.dart` (menjelaskan Gestun kini kategori
+   Pemasukan), penanda (Terbaru) berpindah dari 2.9.50.
+7. **Tes:** `test/gestun_investasi_test.dart` disesuaikan —
+   kategoriPemasukan memuat Gestun dengan Lainnya tetap terakhir dan
+   Gestun bukan kategori pengeluaran; gaya ikon Gestun terpetakan
+   (kartu kredit ungu, bukan fallback, berbeda dari kategori
+   pemasukan lain); Gestun tidak ada di daftar metode kedua sisi
+   (kedua daftar sama persis); Bank Tujuan Credit Card tetap
+   [BCA, MNC, Danamon]; bank asal transaksi lama bermetode Gestun
+   tetap valid. Tes lama yang mengasumsikan Gestun metode pembayaran
+   dihapus/diubah.
+8. **Versi:** `2.9.51+21` (versionName 2.9.51, versionCode 21 —
+   naik dari 20, menimpa 2.9.50+20 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama). Tanpa dependensi baru;
+   `android/`, `.github/`, `assets/` tidak disentuh; tidak ada
+   file/data yang dihapus (hanya entri metode Gestun, atas
+   permintaan eksplisit user).

@@ -17,8 +17,9 @@ import 'ocr_service.dart';
 /// Form tambah / edit transaksi — cerminan form web (modal Catat Transaksi).
 /// Aturan web: jenis default pengeluaran; kategori mengikuti jenis; sub
 /// investasi hanya bila kategori Investasi; token crypto hanya bila sub
-/// Crypto; daftar bank mengikuti metode (Gestun hanya BCA/MNC/Danamon);
-/// bank tujuan hanya pengeluaran + Transfer Bank; bukti upload hanya bila
+/// Crypto; daftar bank mengikuti metode; bank tujuan untuk Transfer
+/// Bank (kedua jenis — pemasukan kategori Gestun dicatat lewat
+/// Transfer Bank) dan Credit Card di pengeluaran; bukti upload hanya bila
 /// metode bukan Cash; edit mengisi
 /// ulang semua field dan mempertahankan bukti lama bila tidak ada file baru.
 class TransactionFormScreen extends StatefulWidget {
@@ -90,12 +91,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
     // Bank tujuan dinormalisasi seperti bank asal: transaksi lama
     // yang tujuanBank-nya kosong / di luar daftar metode ini (mis.
     // Credit Card lama) terisi pilihan pertama yang valid.
-    _tujuanBank = _jenis == 'pengeluaran'
-        ? AppConstants.validDestinationBankOrFirst(
-            _metode,
-            e?.tujuanBank ?? '',
-          )
-        : '';
+    _tujuanBank = _validTujuanBank(_metode, e?.tujuanBank ?? '');
     _keteranganCtrl.text = e?.keterangan ?? '';
     _nominalCtrl.text = e != null ? formatThousands(e.nominal) : '';
     _buktiPath = e?.buktiPath.isEmpty == true ? null : e?.buktiPath;
@@ -112,18 +108,21 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ? AppConstants.kategoriPemasukan
       : AppConstants.kategoriPengeluaran;
 
-  // Metode pembayaran mengikuti jenis: Gestun hanya di Pengeluaran
-  // (24 Des 2026). Transaksi lama yang metodenya tidak ada di daftar
-  // jenisnya (mis. pemasukan + Gestun yang sempat tercatat) tetap
-  // ditampilkan apa adanya di urutan pertama, supaya bisa dibuka
-  // edit tanpa crash dan tersimpan ulang sama; begitu user memilih
-  // metode lain, metode lama itu hilang dari daftar.
+  // Metode pembayaran mengikuti jenis (kedua sisi kini sama;
+  // Gestun adalah kategori Pemasukan, bukan metode — koreksi user
+  // 24 Des 2026). Transaksi lama yang metodenya tidak ada di daftar
+  // (mis. metode Gestun yang sempat tercatat di 2.9.48–2.9.50)
+  // tetap ditampilkan apa adanya di urutan pertama, supaya bisa
+  // dibuka edit tanpa crash dan tersimpan ulang sama; begitu user
+  // memilih metode lain, metode lama itu hilang dari daftar.
   List<String> get _metodeList {
     final list = AppConstants.metodePembayaranForJenis(_jenis);
     return list.contains(_metode) ? list : [_metode, ...list];
   }
 
-  // Daftar bank mengikuti metode (Gestun hanya BCA/MNC/Danamon).
+  // Daftar bank mengikuti metode. Metode lama tak dikenal (mis.
+  // Gestun) memakai daftar bank transfer lengkap, jadi bank asal
+  // tersimpan (BCA/MNC/Danamon) tetap valid.
   // Default daftar bank transfer — cerminan web (index.html ~2903);
   // daftar kosong pernah membuat `_bankList.first` melempar
   // "Bad state: No element" saat metode QR dipilih (2026-11-06).
@@ -131,12 +130,24 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
 
   // Daftar bank tujuan mengikuti metode: Transfer Bank daftar
   // lengkap, Credit Card hanya BCA/MNC/Danamon, metode lain kosong
-  // (field tidak muncul). Bank Tujuan hanya di sisi pengeluaran,
-  // sama seperti pola Transfer Bank sebelumnya.
+  // (field tidak muncul). Bank Tujuan tampil untuk Transfer Bank
+  // di kedua jenis (pemasukan kategori Gestun dicatat lewat
+  // Transfer Bank dengan Bank Asal + Bank Tujuan seperti biasa)
+  // dan untuk Credit Card di sisi pengeluaran.
   List<String> get _tujuanBankList =>
       AppConstants.destinationBankListForMethod(_metode);
-  bool get _showTujuanBank =>
-      _jenis == 'pengeluaran' && _tujuanBankList.isNotEmpty;
+  bool _hasTujuanBankFor(String metode) =>
+      AppConstants.destinationBankListForMethod(metode).isNotEmpty &&
+      (_jenis == 'pengeluaran' || metode == 'Transfer Bank');
+  bool get _showTujuanBank => _hasTujuanBankFor(_metode);
+
+  /// Bank tujuan ternormalisasi untuk [metode] pada jenis saat ini:
+  /// nilai valid dipertahankan, selain itu pilihan pertama; '' bila
+  /// field Bank Tujuan tidak tampil untuk kombinasi ini.
+  String _validTujuanBank(String metode, String bank) =>
+      _hasTujuanBankFor(metode)
+      ? AppConstants.validDestinationBankOrFirst(metode, bank)
+      : '';
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -428,9 +439,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   // Bank tujuan mengikuti daftar metode baru: pilihan
                   // pertama yang valid, atau '' bila metode ini tidak
                   // punya bank tujuan.
-                  _tujuanBank = _jenis == 'pengeluaran'
-                      ? AppConstants.validDestinationBankOrFirst(_metode, '')
-                      : '';
+                  _tujuanBank = _validTujuanBank(_metode, '');
                 }),
               ),
               // Bank asal (bila metode bukan Cash).
@@ -444,8 +453,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   onChanged: (v) => setState(() => _detailBank = v!),
                 ),
               ],
-              // Bank tujuan (pengeluaran + Transfer Bank daftar
-              // lengkap / Credit Card hanya BCA/MNC/Danamon).
+              // Bank tujuan (Transfer Bank daftar lengkap di kedua
+              // jenis / Credit Card pengeluaran hanya
+              // BCA/MNC/Danamon).
               if (_showTujuanBank) ...[
                 const SizedBox(height: 16),
                 _label(state.t('destination_bank')),
@@ -565,17 +575,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           _kategori = _kategoriList.first;
           _investasiSub = '';
           _cryptoToken = '';
-          // Metode yang tidak ada di jenis baru (mis. Gestun saat
-          // pindah ke Pemasukan) direset ke pilihan pertama jenis
-          // itu, bank asal mengikuti daftar metode baru.
+          // Metode yang tidak ada di jenis baru (mis. metode lama
+          // Gestun) direset ke pilihan pertama jenis itu, bank asal
+          // mengikuti daftar metode baru.
           final metodeList = AppConstants.metodePembayaranForJenis(_jenis);
           if (!metodeList.contains(_metode)) {
             _metode = metodeList.first;
             _detailBank = _bankList.isNotEmpty ? _bankList.first : '';
           }
-          _tujuanBank = _jenis == 'pengeluaran'
-              ? AppConstants.validDestinationBankOrFirst(_metode, '')
-              : '';
+          _tujuanBank = _validTujuanBank(_metode, '');
         }),
         borderRadius: BorderRadius.circular(14),
         child: Container(
