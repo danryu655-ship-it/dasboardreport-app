@@ -112,6 +112,17 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       ? AppConstants.kategoriPemasukan
       : AppConstants.kategoriPengeluaran;
 
+  // Metode pembayaran mengikuti jenis: Gestun hanya di Pengeluaran
+  // (24 Des 2026). Transaksi lama yang metodenya tidak ada di daftar
+  // jenisnya (mis. pemasukan + Gestun yang sempat tercatat) tetap
+  // ditampilkan apa adanya di urutan pertama, supaya bisa dibuka
+  // edit tanpa crash dan tersimpan ulang sama; begitu user memilih
+  // metode lain, metode lama itu hilang dari daftar.
+  List<String> get _metodeList {
+    final list = AppConstants.metodePembayaranForJenis(_jenis);
+    return list.contains(_metode) ? list : [_metode, ...list];
+  }
+
   // Daftar bank mengikuti metode (Gestun hanya BCA/MNC/Danamon).
   // Default daftar bank transfer — cerminan web (index.html ~2903);
   // daftar kosong pernah membuat `_bankList.first` melempar
@@ -408,7 +419,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               const SizedBox(height: 6),
               _dropdown(
                 value: _metode,
-                items: AppConstants.metodePembayaran,
+                items: _metodeList,
                 onChanged: (v) => setState(() {
                   _metode = v!;
                   // Cerminan web: select bank langsung terisi opsi pertama
@@ -554,6 +565,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
           _kategori = _kategoriList.first;
           _investasiSub = '';
           _cryptoToken = '';
+          // Metode yang tidak ada di jenis baru (mis. Gestun saat
+          // pindah ke Pemasukan) direset ke pilihan pertama jenis
+          // itu, bank asal mengikuti daftar metode baru.
+          final metodeList = AppConstants.metodePembayaranForJenis(_jenis);
+          if (!metodeList.contains(_metode)) {
+            _metode = metodeList.first;
+            _detailBank = _bankList.isNotEmpty ? _bankList.first : '';
+          }
           _tujuanBank = _jenis == 'pengeluaran'
               ? AppConstants.validDestinationBankOrFirst(_metode, '')
               : '';

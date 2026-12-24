@@ -316,7 +316,10 @@ class AppConstants {
   /// Bank untuk metode Gestun — hanya tiga ini (permintaan user
   /// 24 Des 2026), urutan persis seperti yang diminta.
   static const List<String> daftarBankGestun = ['BCA', 'MNC', 'Danamon'];
-  static const List<String> metodePembayaran = [
+  /// Metode pembayaran sisi Pengeluaran. Gestun hanya di sini
+  /// (permintaan user 24 Des 2026: Gestun pindah dari Pemasukan
+  /// ke Pengeluaran).
+  static const List<String> metodePembayaranPengeluaran = [
     'Cash',
     'Transfer Bank',
     'Gestun',
@@ -325,6 +328,24 @@ class AppConstants {
     'Credit Card',
     'Paylater',
   ];
+
+  /// Metode pembayaran sisi Pemasukan — sama seperti pengeluaran
+  /// kecuali tanpa Gestun.
+  static const List<String> metodePembayaranPemasukan = [
+    'Cash',
+    'Transfer Bank',
+    'Tarik Tunai',
+    'QR',
+    'Credit Card',
+    'Paylater',
+  ];
+
+  /// Daftar metode pembayaran untuk sebuah jenis transaksi
+  /// ('pengeluaran' / 'pemasukan').
+  static List<String> metodePembayaranForJenis(String jenis) =>
+      jenis == 'pemasukan'
+      ? metodePembayaranPemasukan
+      : metodePembayaranPengeluaran;
 
   /// Daftar bank yang muncul untuk sebuah metode pembayaran.
   /// Metode tak dikenal (mis. QR/QRIS dari data lama) memakai daftar

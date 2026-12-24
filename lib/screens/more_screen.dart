@@ -749,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.49 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.50 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -758,7 +758,15 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.49 (Terbaru)',
+        'Version 2.9.50 (Terbaru)',
+        [
+          'Metode pembayaran Gestun pindah ke sisi Pengeluaran — sekarang Gestun hanya muncul saat mencatat pengeluaran, tidak lagi di Pemasukan.',
+          'Di Pengeluaran, Gestun tetap sama: pilihan banknya hanya BCA, MNC, dan Danamon. Metode pembayaran lain di kedua sisi tidak berubah.',
+          'Transaksi lama tidak berubah dan tetap bisa diedit seperti biasa.',
+        ],
+      ),
+      (
+        'Version 2.9.49',
         [
           'Kategori pengeluaran baru: Top Up Flazz — untuk mencatat isi ulang kartu Flazz, lengkap dengan ikon contactless biru tua khas Flazz. Kategori ini juga muncul di Anggaran dan Ringkasan Bulanan.',
           'Metode pembayaran baru: Tarik Tunai, dengan pilihan bank lengkap yang sama seperti Transfer Bank.',

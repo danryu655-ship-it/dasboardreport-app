@@ -809,3 +809,39 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    naik dari 18, menimpa 2.9.48+18 tanpa uninstall; package
    `com.dasboardreports.app` dan label `DasboardReports` TIDAK
    berubah, keystore release permanen sama).
+## 2.9.50 (24 Des 2026 — metode Gestun pindah ke Pengeluaran)
+
+1. **Laporan user 24 Des 2026** (screenshot HP): "Metode gestun nya
+   masuk dalam pemasukan bukan pengeluaran, pindahkan". Akar
+   penyebab: daftar metode pembayaran sebelumnya satu daftar bersama
+   (`AppConstants.metodePembayaran`) untuk kedua jenis transaksi,
+   jadi Gestun tampil di Pemasukan juga.
+2. **Daftar metode dipisah per jenis** di `lib/models.dart`:
+   `metodePembayaranPengeluaran` (Cash, Transfer Bank, Gestun,
+   Tarik Tunai, QR, Credit Card, Paylater) dan
+   `metodePembayaranPemasukan` (sama, tanpa Gestun), plus helper
+   `metodePembayaranForJenis(jenis)`. Gestun kini hanya di
+   Pengeluaran; metode lain di kedua sisi tidak berubah.
+3. **Form** (`lib/screens/transaction_form_screen.dart`): dropdown
+   metode memakai daftar sesuai jenis (`_metodeList`). Gestun di
+   Pengeluaran berperilaku sama seperti sebelumnya: Bank Asal
+   hanya BCA/MNC/Danamon, tanpa Bank Tujuan. Pindah jenis ke
+   Pemasukan saat Gestun terpilih mereset metode ke pilihan
+   pertama Pemasukan (Cash) dan bank asal mengikuti metode baru.
+4. **Transaksi lama aman:** transaksi pemasukan + Gestun yang
+   sempat tercatat tetap tampil dan bisa dibuka edit — metode
+   tersimpan ditampilkan apa adanya di urutan pertama daftar
+   (bank asal tetap tiga bank Gestun) dan tersimpan ulang sama;
+   begitu user memilih metode lain, Gestun hilang dari daftar
+   Pemasukan. Skema data/sinkronisasi tidak berubah.
+5. **Catatan Update** entri "Version 2.9.50 (Terbaru)" ditambah di
+   `lib/screens/more_screen.dart`, penanda (Terbaru) berpindah
+   dari 2.9.49.
+6. **Tes:** `test/gestun_investasi_test.dart` disesuaikan (referensi
+   daftar metode kini daftar pengeluaran) + 1 tes baru: Gestun ada
+   di metode pengeluaran, tidak ada di metode pemasukan, metode
+   lain sama di kedua sisi.
+7. **Versi:** `2.9.50+20` (versionName 2.9.50, versionCode 20 —
+   naik dari 19, menimpa 2.9.49+19 tanpa uninstall; package
+   `com.dasboardreports.app` dan label `DasboardReports` TIDAK
+   berubah, keystore release permanen sama).

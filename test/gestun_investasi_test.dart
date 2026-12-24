@@ -39,10 +39,36 @@ void main() {
 
   group('metode pembayaran Gestun', () {
     test('Gestun ada di daftar metode, sesudah Transfer Bank', () {
-      expect(AppConstants.metodePembayaran, contains('Gestun'));
+      expect(AppConstants.metodePembayaranPengeluaran, contains('Gestun'));
       expect(
-        AppConstants.metodePembayaran.indexOf('Gestun'),
-        AppConstants.metodePembayaran.indexOf('Transfer Bank') + 1,
+        AppConstants.metodePembayaranPengeluaran.indexOf('Gestun'),
+        AppConstants.metodePembayaranPengeluaran.indexOf('Transfer Bank') + 1,
+      );
+    });
+
+    // 2.9.50: Gestun pindah ke Pengeluaran, tidak lagi di
+    // Pemasukan (permintaan user 24 Des 2026).
+    test('Gestun hanya di metode pengeluaran, bukan pemasukan', () {
+      expect(
+        AppConstants.metodePembayaranForJenis('pengeluaran'),
+        contains('Gestun'),
+      );
+      expect(
+        AppConstants.metodePembayaranForJenis('pemasukan'),
+        isNot(contains('Gestun')),
+      );
+      // Metode lain sama di kedua sisi, urutan terjaga.
+      expect(AppConstants.metodePembayaranPemasukan, [
+        'Cash',
+        'Transfer Bank',
+        'Tarik Tunai',
+        'QR',
+        'Credit Card',
+        'Paylater',
+      ]);
+      expect(
+        AppConstants.metodePembayaranPengeluaran,
+        containsAll(AppConstants.metodePembayaranPemasukan),
       );
     });
 
@@ -58,10 +84,10 @@ void main() {
     // 2.9.49: metode pembayaran Tarik Tunai (permintaan user
     // 24 Des 2026) — banknya daftar lengkap seperti Transfer Bank.
     test('Tarik Tunai ada di daftar metode, sesudah Gestun', () {
-      expect(AppConstants.metodePembayaran, contains('Tarik Tunai'));
+      expect(AppConstants.metodePembayaranPengeluaran, contains('Tarik Tunai'));
       expect(
-        AppConstants.metodePembayaran.indexOf('Tarik Tunai'),
-        AppConstants.metodePembayaran.indexOf('Gestun') + 1,
+        AppConstants.metodePembayaranPengeluaran.indexOf('Tarik Tunai'),
+        AppConstants.metodePembayaranPengeluaran.indexOf('Gestun') + 1,
       );
     });
 
