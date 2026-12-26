@@ -170,4 +170,16 @@ class PrefsHelper {
 
   static Future<void> setLastSyncAt(int value) async =>
       (await _prefs).setInt(_kLastSyncAt, value);
+
+  // ---------- Kunci backup Sheets (2.9.52) ----------
+  static const _kSheetsBackupKey = 'sheets_backup_key';
+
+  /// Kunci bersama backup Google Sheets, diisi pengguna di layar Ekspor.
+  /// Nilai benarnya hanya ada di Script Properties Apps Script
+  /// (KUNCI_BACKUP) dan di perangkat ini — tidak tertanam di APK/repo.
+  static Future<String> getSheetsBackupKey() async =>
+      (await _prefs).getString(_kSheetsBackupKey) ?? '';
+
+  static Future<void> setSheetsBackupKey(String key) async =>
+      (await _prefs).setString(_kSheetsBackupKey, key.trim());
 }

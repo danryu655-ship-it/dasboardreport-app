@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_state.dart';
 import '../db.dart';
 import '../format.dart';
+import '../prefs.dart';
 import '../services/export_service.dart';
 import '../sync/sheets_backup.dart';
 import '../theme.dart';
@@ -43,6 +44,8 @@ class _ExportScreenState extends State<ExportScreen> {
   late DateTime _from;
   late DateTime _to;
   bool _busy = false;
+  final TextEditingController _backupKeyController = TextEditingController();
+  bool _backupKeyLoaded = false;
   bool _dialogShown = false;
 
   // --- Animasi ekspor (LiquidMorphButton, teal) ---
@@ -53,6 +56,12 @@ class _ExportScreenState extends State<ExportScreen> {
   String? _downloadPath;
 
   bool _rangeInit = false;
+
+  @override
+  void dispose() {
+    _backupKeyController.dispose();
+    super.dispose();
+  }
 
   /// Dialog progres modal — sekarang HANYA untuk Backup ke Google Sheets.
   /// Ekspor memakai LiquidMorphButton di tempat tombol, bukan dialog.
@@ -86,6 +95,11 @@ class _ExportScreenState extends State<ExportScreen> {
   @override
   void initState() {
     super.initState();
+    PrefsHelper.getSheetsBackupKey().then((key) {
+      if (!mounted || _backupKeyLoaded) return;
+      _backupKeyLoaded = true;
+      _backupKeyController.text = key;
+    });
     final now = DateTime.now();
     _from = DateTime(now.year, now.month, 1);
     _to = now;
@@ -347,6 +361,7 @@ class _ExportScreenState extends State<ExportScreen> {
       final allDebts = await db.getAllDebts();
       final allLogs = await db.getAllLogs();
       final payload = SheetsBackup.buildPayload(
+        kunci: _backupKeyController.text,
         profile: state.activeProfile ?? '',
         profiles: state.profiles,
         transactions: allTrx.map((t) => t.toMap()).toList(),
@@ -539,6 +554,23 @@ class _ExportScreenState extends State<ExportScreen> {
               Text(
                 state.t('sheets_backup_hint'),
                 style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _backupKeyController,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  labelText: state.t('sheets_backup_key'),
+                  helperText: state.t('sheets_backup_key_hint'),
+                  helperMaxLines: 2,
+                  prefixIcon: const Icon(Icons.key_rounded),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onChanged: (v) => PrefsHelper.setSheetsBackupKey(v),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(

@@ -80,7 +80,14 @@ DAN di `tabColumns` + fungsi map (jangan ubah nama kolom yang sudah ada).
    `--dart-define=SHEETS_WEBAPP_URL=<url>` saat build (lihat
    `docs/supabase-setup.md` untuk langkah GitHub Secrets). JANGAN menulis
    URL/key di repo.
-5. Uji: tekan Backup di aplikasi (layar Ekspor) → buka spreadsheet → tab
+5. **Kunci bersama (2.9.52, WAJIB):** di Apps Script buka **Project
+   Settings → Script Properties → Add script property**: nama
+   `KUNCI_BACKUP`, nilai kunci acak panjang buatanmu. Isi kunci yang
+   sama di kolom **Kunci Backup** layar Ekspor aplikasi. Sesudah itu
+   backup tanpa kunci yang cocok ditolak. Urutan aman: pasang aplikasi
+   2.9.52 + isi kolom kunci dulu, baru isi Script Property — backup
+   tidak putus. JANGAN tulis nilai kunci di repo/file ini.
+6. Uji: tekan Backup di aplikasi (layar Ekspor) → buka spreadsheet → tab
    terisi. Bila muncul error, periksa **Executions** di Apps Script.
    PENTING: versi Apps Script ini adalah versi SINKRONISASI HAPUSAN
    (2.9.35) — bila Web App lama (versi ARSIP 2026-11-06) masih ter-deploy,

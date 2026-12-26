@@ -163,11 +163,16 @@ class SheetsBackup {
     required List<Map<String, dynamic>> bills,
     required List<Map<String, dynamic>> debts,
     required List<Map<String, dynamic>> logs,
+    String kunci = '',
   }) {
     return {
       'type': 'backup',
       'app': 'DasboardReport',
-      'version': '2.9.35',
+      'version': '2.9.52',
+      // Kunci bersama (2.9.52): hanya dikirim bila pengguna sudah
+      // mengisinya di layar Ekspor. Apps Script menolak backup tanpa
+      // kunci yang cocok begitu Script Property KUNCI_BACKUP terisi.
+      if (kunci.trim().isNotEmpty) 'kunci': kunci.trim(),
       'profile': profile,
       'exportedAt': DateTime.now().toIso8601String(),
       'tabs': {

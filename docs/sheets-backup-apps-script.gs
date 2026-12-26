@@ -7,8 +7,13 @@
  * JANGAN buat spreadsheet baru — Sheet-nya sudah ada.
  *
  * Menerima POST JSON dari aplikasi (lihat docs/sheets-backup-schema.md):
- * { type: 'backup', profile, exportedAt, tabs: { Profil, Transaksi,
+ * { type: 'backup', kunci, profile, exportedAt, tabs: { Profil, Transaksi,
  *   Tagihan, 'Utang Piutang', 'Log Aktivitas' } }
+ *
+ * KEAMANAN (2.9.52): isi Script Property KUNCI_BACKUP (Project Settings
+ * → Script Properties) dengan kunci acak panjang, dan isi kunci yang
+ * sama di kolom Kunci Backup layar Ekspor aplikasi. Backup tanpa kunci
+ * yang cocok ditolak. JANGAN tulis nilai kunci di file ini.
  *
  * PERINGATAN — SINKRONISASI HAPUSAN (sejak 2.9.35, menggantikan ARSIP
  * 2026-11-06): skrip ini MENGHAPUS baris yang kuncinya tidak ada lagi di
@@ -56,6 +61,18 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     if (body.type !== 'backup' || !body.tabs) {
       return jsonOut({ ok: false, error: 'payload bukan backup' });
+    }
+    // KUNCI BERSAMA (2.9.52): bila Script Property KUNCI_BACKUP terisi,
+    // backup hanya diterima bila payload membawa 'kunci' yang sama persis.
+    // Tanpa ini siapa pun yang tahu URL Web App bisa menimpa/menghapus
+    // backup. Selama KUNCI_BACKUP belum diisi (masa transisi), backup
+    // masih diterima — SEGERA isi sesudah aplikasi 2.9.52 terpasang dan
+    // kolom Kunci Backup di layar Ekspor terisi kunci yang sama.
+    const kunciWajib = PropertiesService.getScriptProperties()
+      .getProperty('KUNCI_BACKUP');
+    if (kunciWajib && String(body.kunci || '') !== kunciWajib) {
+      Utilities.sleep(2000); // perlambat tebakan kunci
+      return jsonOut({ ok: false, error: 'kunci backup salah/kosong' });
     }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const written = {};
