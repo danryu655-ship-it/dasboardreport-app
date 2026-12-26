@@ -900,3 +900,49 @@ dasboardreport-app itu"). Yang sudah dilakukan:
    `android/`, `.github/`, `assets/` tidak disentuh; tidak ada
    file/data yang dihapus (hanya entri metode Gestun, atas
    permintaan eksplisit user).
+## 2.9.53 (26 Des 2026 — ID profil #XXXX di samping nama)
+
+1. **Permintaan user 26 Des 2026:** di samping nama profil tambahkan
+   ID agar tidak tertukar bila ada dua nama sama (mis. dua "Daniel").
+   Catatan: ID profil awalnya digabung ke 2.9.52, tetapi 2.9.52
+   (Kunci Backup Google Sheets) ternyata sudah terilis ke GitHub
+   (release v2.9.52 build 50) dari sesi lain, jadi ID profil menjadi
+   rilis sendiri 2.9.53+23 sesudahnya. Entri Catatan Update
+   dipisah: 2.9.53 (Terbaru) berisi poin ID profil saja, entri
+   2.9.52 kehilangan penanda (Terbaru) dan poin ID profil (poin
+   Kunci Backup tetap).
+2. **Format ID:** tampil `#XXXX` — 4 karakter huruf besar + angka
+   tanpa karakter ambigu 0/O/1/I (alfabet
+   `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`), mis. `Daniel #A3F9`. Yang
+   disimpan 4 karakternya saja; `#` hanya tampilan. Logika murni di
+   `lib/profile_id.dart` (pembuatan dengan sumber acak yang bisa
+   diinjeksi, validasi format, pemilihan unik dari daftar terpakai —
+   bentrok dibuat ulang sampai unik).
+3. **Penyimpanan lokal saja:** SharedPreferences kunci
+   `profile_id_<profil>` (pola sama seperti PIN/anggaran). Skema
+   sinkronisasi Supabase/Google Sheets TIDAK berubah.
+4. **Pemberian ID:** profil lama yang belum punya ID diberi otomatis
+   saat aplikasi versi ini pertama jalan (`AppState.init` →
+   `_ensureProfileIds`, juga di `reload` untuk profil yang muncul
+   dari sinkronisasi); profil baru diberi saat dibuat
+   (`createProfile`). ID dijamin unik di antara profil di perangkat
+   itu dan stabil — tidak berubah saat aplikasi dibuka ulang.
+5. **Rename/hapus/Hapus Data:** ganti nama profil memindahkan ID
+   (`PrefsHelper.moveProfileId`, ID tidak berubah); hapus profil
+   ikut menghapus ID-nya (`removeProfileId`); "Hapus Data"
+   me-reset semua kunci `profile_id_` lewat `clearDataPreferences`.
+6. **Tampilan:** ID tampil di samping nama profil aktif di header
+   Beranda (teks lebih kecil/redup, `mutedTextColor`), di setiap
+   baris daftar profil pada layar Manajemen Profil, dan di samping
+   label ubah nama profil aktif di layar yang sama. Mode gelap
+   terbaca.
+7. **Tes:** `test/profile_id_test.dart` (6 tes) — format #XXXX,
+   tanpa karakter ambigu, acak sungguhan selalu sah, unik terhadap
+   daftar terpakai termasuk saat acak pertama bentrok, 100 ID
+   berturutan tanpa bentrok, tampilan stabil.
+8. **Versi:** `2.9.53+23` (package `com.dasboardreports.app` dan
+   label `DasboardReports` TIDAK berubah). Catatan Update entri
+   baru "Version 2.9.53 (Terbaru)" berisi poin ID profil saja;
+   entri 2.9.52 tanpa penanda dan tanpa poin ID; penanda (Terbaru)
+   tetap satu. Tanpa dependensi baru; `android/`, `.github/`,
+   `assets/` tidak disentuh; tidak ada file/data yang dihapus.

@@ -9,6 +9,7 @@ import 'db.dart';
 import 'format.dart';
 import 'models.dart';
 import 'prefs.dart';
+import 'profile_id.dart';
 import 'strings.dart';
 import 'sync/sync_service.dart';
 import 'theme.dart';
@@ -37,6 +38,17 @@ class AppState extends ChangeNotifier {
 
   List<String> profiles = [];
   String? activeProfile;
+
+  /// ID pendek tiap profil (2.9.52): nama profil -> ID 4 karakter
+  /// (tampil sebagai #XXXX di samping nama, supaya dua profil bernama
+  /// sama tidak tertukar). Lokal saja (SharedPreferences), dibuat
+  /// otomatis sekali dan stabil — tidak berubah saat nama diganti,
+  /// tidak ikut sinkronisasi Supabase/Google Sheets.
+  Map<String, String> profileIds = {};
+
+  /// Bentuk tampil ID profil [name] (mis. '#A3F9'), '' bila belum ada.
+  String profileIdLabel(String? name) =>
+      name == null ? '' : displayProfileId(profileIds[name]);
   String lang = 'id';
 
   /// Tema & warna aksen (2.9.34) — tersimpan di SharedPreferences,
@@ -123,6 +135,7 @@ class AppState extends ChangeNotifier {
     );
     holidayEffectsEnabled = await PrefsHelper.getHolidayEffectsEnabled();
     profiles = await DatabaseHelper.instance.getProfiles();
+    await _ensureProfileIds();
     activeProfile = await PrefsHelper.getActiveProfile();
     if (activeProfile != null && !profiles.contains(activeProfile)) {
       activeProfile = profiles.isEmpty ? null : profiles.first;
@@ -156,15 +169,35 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> reload() async {
+    profiles = await DatabaseHelper.instance.getProfiles();
+    await _ensureProfileIds();
     await _loadProfileData();
     notifyListeners();
   }
 
   // ---------- Profil ----------
+
+  /// Pastikan setiap profil punya ID (2.9.52): profil lama yang belum
+  /// punya diberi ID otomatis di sini (pertama kali aplikasi versi ini
+  /// jalan), profil yang sudah punya tidak diubah. ID dijamin unik di
+  /// antara semua ID yang tersimpan di perangkat ini.
+  Future<void> _ensureProfileIds() async {
+    profileIds = await PrefsHelper.getAllProfileIds();
+    final used = profileIds.values.toSet();
+    for (final name in profiles) {
+      if (isValidProfileId(profileIds[name])) continue;
+      final id = uniqueProfileId(used);
+      used.add(id);
+      profileIds[name] = id;
+      await PrefsHelper.setProfileId(name, id);
+    }
+  }
+
   Future<void> createProfile(String name) async {
     final db = DatabaseHelper.instance;
     await db.insertProfile(name);
     profiles = await db.getProfiles();
+    await _ensureProfileIds();
     await switchProfile(name);
     await SyncService.instance.recordChange('profiles', 0, 'upsert', {
       'name': name,
@@ -190,6 +223,9 @@ class AppState extends ChangeNotifier {
     await DatabaseHelper.instance.renameProfile(old, newName);
     await PrefsHelper.movePin(old, newName);
     await PrefsHelper.moveBudgets(old, newName);
+    await PrefsHelper.moveProfileId(old, newName);
+    final movedId = profileIds.remove(old);
+    if (movedId != null) profileIds[newName] = movedId;
     profiles = await DatabaseHelper.instance.getProfiles();
     activeProfile = newName;
     await PrefsHelper.setActiveProfile(newName);
@@ -236,6 +272,7 @@ class AppState extends ChangeNotifier {
     await SyncService.instance.signOut();
     profiles = [];
     activeProfile = null;
+    profileIds = {};
     budgets = {};
     transactions = [];
     bills = [];
@@ -305,6 +342,8 @@ class AppState extends ChangeNotifier {
     });
     await PrefsHelper.removePin(name);
     await PrefsHelper.removeBudgets(name);
+    await PrefsHelper.removeProfileId(name);
+    profileIds.remove(name);
     profiles = await db.getProfiles();
     await addLog(t('profile_deleted', {'name': name}));
     await _loadProfileData();

@@ -758,7 +758,13 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.52 (Terbaru)',
+        'Version 2.9.53 (Terbaru)',
+        [
+          'ID profil: setiap profil sekarang punya ID pendek unik (mis. Daniel #A3F9) yang tampil di samping nama profil di Beranda dan di daftar profil — supaya tidak tertukar bila ada dua profil bernama sama. ID dibuat otomatis sekali, tetap sama walau nama profil diganti, dan hanya tersimpan di HP ini.',
+        ],
+      ),
+      (
+        'Version 2.9.52',
         [
           'Keamanan backup Google Sheets: sekarang ada kolom Kunci Backup di layar Ekspor. Isi kunci yang sama dengan KUNCI_BACKUP di Apps Script — tanpa kunci yang benar, server menolak backup, jadi orang lain tidak bisa menimpa atau menghapus backup keuanganmu.',
           'Kunci hanya tersimpan di HP ini dan di Apps Script milikmu, tidak tertanam di aplikasi.',

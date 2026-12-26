@@ -139,6 +139,45 @@ class PrefsHelper {
     }
   }
 
+  // ---------- ID profil (2.9.52) ----------
+  static String _profileIdKey(String profile) => 'profile_id_$profile';
+
+  /// ID pendek profil (4 karakter, lihat profile_id.dart). null =
+  /// profil lama yang belum diberi ID. Lokal saja — TIDAK ikut
+  /// sinkronisasi Supabase/Google Sheets.
+  static Future<String?> getProfileId(String profile) async =>
+      (await _prefs).getString(_profileIdKey(profile));
+
+  static Future<void> setProfileId(String profile, String id) async =>
+      (await _prefs).setString(_profileIdKey(profile), id);
+
+  /// Semua ID profil yang tersimpan: nama profil -> ID.
+  static Future<Map<String, String>> getAllProfileIds() async {
+    final prefs = await _prefs;
+    final result = <String, String>{};
+    for (final key in prefs.getKeys()) {
+      if (!key.startsWith('profile_id_')) continue;
+      final id = prefs.getString(key);
+      if (id != null) result[key.substring('profile_id_'.length)] = id;
+    }
+    return result;
+  }
+
+  /// Hapus ID satu profil (profil dihapus).
+  static Future<void> removeProfileId(String profile) async =>
+      (await _prefs).remove(_profileIdKey(profile));
+
+  /// Pindahkan ID saat profil diganti nama (seperti PIN/anggaran) —
+  /// ID tidak berubah walau nama berubah.
+  static Future<void> moveProfileId(String oldName, String newName) async {
+    final prefs = await _prefs;
+    final id = prefs.getString(_profileIdKey(oldName));
+    if (id != null) {
+      await prefs.setString(_profileIdKey(newName), id);
+      await prefs.remove(_profileIdKey(oldName));
+    }
+  }
+
   /// Reset preferensi yang terkait DATA (dipakai "Hapus Data", 2.9.35):
   /// profil aktif, waktu sync terakhir, SEMUA PIN profil, dan semua
   /// anggaran per kategori (2.9.46). Bahasa,
@@ -157,6 +196,14 @@ class PrefsHelper {
         .where((k) => k.startsWith('budget_'))
         .toList();
     for (final key in budgetKeys) {
+      await prefs.remove(key);
+    }
+    // ID profil (2.9.52) ikut ter-reset bersama data.
+    final profileIdKeys = prefs
+        .getKeys()
+        .where((k) => k.startsWith('profile_id_'))
+        .toList();
+    for (final key in profileIdKeys) {
       await prefs.remove(key);
     }
   }

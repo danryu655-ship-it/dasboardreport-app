@@ -348,6 +348,24 @@ class DashboardScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
+                                  // ID profil (2.9.52): penanda unik di
+                                  // samping nama, lebih redup/kecil
+                                  // supaya nama tetap menonjol.
+                                  if (state
+                                      .profileIdLabel(state.activeProfile)
+                                      .isNotEmpty) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      state.profileIdLabel(
+                                        state.activeProfile,
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: mutedTextColor(context),
+                                      ),
+                                    ),
+                                  ],
                                   const SizedBox(width: 2),
                                   Icon(
                                     Icons.expand_more_rounded,

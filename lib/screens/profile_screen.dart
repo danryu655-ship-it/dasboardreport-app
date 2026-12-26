@@ -199,9 +199,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    state.t('edit_profile_name'),
-                    style: Theme.of(context).textTheme.labelSmall,
+                  Row(
+                    children: [
+                      Text(
+                        state.t('edit_profile_name'),
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
+                      // ID profil aktif (2.9.52) — tetap sama walau
+                      // nama diganti.
+                      if (state
+                          .profileIdLabel(state.activeProfile)
+                          .isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          state.profileIdLabel(state.activeProfile),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: mutedTextColor(context),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 6),
                   TextField(
@@ -262,9 +281,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(
-                              name,
-                              style: Theme.of(context).textTheme.titleSmall,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                ),
+                                // ID profil (2.9.52) di samping nama —
+                                // membedakan profil bernama sama.
+                                if (state.profileIdLabel(name).isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    state.profileIdLabel(name),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: mutedTextColor(context),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                           if (isActive)
