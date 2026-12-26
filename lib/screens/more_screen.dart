@@ -749,7 +749,7 @@ class ActivityLogScreen extends StatelessWidget {
   }
 }
 
-/// Catatan update — konten statis seperti modal web (2.9.51 terbaru).
+/// Catatan update — konten statis seperti modal web (2.9.52 terbaru).
 class UpdateNotesScreen extends StatelessWidget {
   const UpdateNotesScreen({super.key});
 
@@ -758,7 +758,14 @@ class UpdateNotesScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final notes = [
       (
-        'Version 2.9.51 (Terbaru)',
+        'Version 2.9.52 (Terbaru)',
+        [
+          'Keamanan backup Google Sheets: sekarang ada kolom Kunci Backup di layar Ekspor. Isi kunci yang sama dengan KUNCI_BACKUP di Apps Script — tanpa kunci yang benar, server menolak backup, jadi orang lain tidak bisa menimpa atau menghapus backup keuanganmu.',
+          'Kunci hanya tersimpan di HP ini dan di Apps Script milikmu, tidak tertanam di aplikasi.',
+        ],
+      ),
+      (
+        'Version 2.9.51',
         [
           'Koreksi Gestun: Gestun sekarang adalah kategori Pemasukan (dengan ikon kartu kredit ungu), bukan metode pembayaran. Metode pembayaran Gestun di Pengeluaran dihapus karena salah tempat.',
           'Cara mencatatnya: pilih Pemasukan, kategori Gestun, metode Transfer Bank — Bank Asal pilihan bank lengkap seperti yang lain, dan Bank Tujuan juga muncul seperti Transfer Bank biasa.',

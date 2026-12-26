@@ -372,6 +372,9 @@ class AppStrings {
       'sheets_backup_not_configured':
           'URL backup Google Sheets belum dikonfigurasi. Minta URL Web App Apps Script untuk mengaktifkan backup.',
       'sheets_backup_failed': 'Gagal mengirim backup: {reason}',
+      'sheets_backup_key': 'Kunci Backup',
+      'sheets_backup_key_hint':
+          'Isi kunci yang sama dengan KUNCI_BACKUP di Apps Script. Tanpa kunci yang benar, backup ditolak server.',
       'sync_disabled': 'Sinkronisasi cloud belum diatur',
       'sync_title': 'Sinkronisasi Cloud',
       'sync_synced': 'Tersinkron',
@@ -761,6 +764,9 @@ class AppStrings {
       'sheets_backup_not_configured':
           'Google Sheets backup URL is not configured yet. Ask for the Apps Script Web App URL to enable backup.',
       'sheets_backup_failed': 'Failed to send backup: {reason}',
+      'sheets_backup_key': 'Backup Key',
+      'sheets_backup_key_hint':
+          'Enter the same key as KUNCI_BACKUP in Apps Script. Without the correct key, the server rejects the backup.',
       'sync_disabled': 'Cloud sync is not set up yet',
       'sync_title': 'Cloud Sync',
       'sync_synced': 'Synced',
